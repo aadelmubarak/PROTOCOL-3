@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #14201a;
+  --color-forest: #16291d;
+  --color-teal: #123a3b;
+  --color-lime: #c8f135;
+  --color-lime-soft: #e8f7ae;
+  --color-clay: #f0701f;
+  --color-paper: #eef0e6;
+  --color-card: #fbfcf7;
+  --color-line: #d9ddcd;
+  --color-field: #77857a;
+  --color-muted: #4f5d53;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-latin), var(--font-hindi), var(--font-telugu), system-ui, sans-serif;
+  font-size: 1.0625rem;
+}
+h1, h2 { text-wrap: balance; letter-spacing: -0.02em; }
+:lang(hi), :lang(te) { letter-spacing: 0; }
+:focus-visible { outline: 3px solid var(--color-clay); outline-offset: 3px; }
+
+/* The landscape out of focus, used behind work panels. */
+.meadow {
+  background:
+    radial-gradient(38rem 26rem at 88% 8%, #e8741fcc, transparent 60%),
+    radial-gradient(30rem 24rem at 4% 46%, #d9641bb0, transparent 62%),
+    radial-gradient(60rem 34rem at 20% 0%, #1d4f4c, transparent 70%),
+    radial-gradient(70rem 40rem at 70% 100%, #c9cf45, transparent 70%),
+    linear-gradient(#24503f, #7f9a3a 55%, #b4bd3f);
+}
+/* The dark stage of the waiting room screen. */
+.stage { background: radial-gradient(70% 80% at 50% 38%, #42592f, #1c2f1e 62%, #101c14); }
+
+/* Ticket outline: a notch on each side where it would tear. */
+.ticket {
+  mask:
+    radial-gradient(circle at 0 var(--at, 62%), #0000 var(--n, 0.09em), #000 calc(var(--n, 0.09em) + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% var(--at, 62%), #0000 var(--n, 0.09em), #000 calc(var(--n, 0.09em) + 0.5px)) right / 51% 100% no-repeat;
+}
+
+/* Headlines arrive letter by letter. */
+.letter { display: inline-block; white-space: pre; animation: letter 0.7s var(--ease-out) both; }
+@keyframes letter { from { opacity: 0; transform: translateY(0.35em) rotate(6deg); filter: blur(6px); } }
+
+/* Scene layers: the camera settles on load, then follows the pointer a little. */
+.layer { animation: settle 2s var(--ease-out) both; }
+.layer > g { transform: translate(calc(var(--mx, 0) * var(--d) * 1px), calc(var(--my, 0) * var(--d) * 0.4px)); transition: transform 0.8s var(--ease-out); }
+@keyframes settle { from { transform: translateY(calc(var(--d) * 4px)); } }
+.ride { animation: ride 3.2s var(--ease-out) both 0.3s; }
+@keyframes ride { from { transform: translateX(900px); } }
+
+.stage-unit { --s: min(1vw, 1.65vh); }
+@media (orientation: portrait) { .stage-unit { --s: min(1.9vw, 1.2vh); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .letter, .layer, .ride { animation: none; }
+  .layer > g { transform: none; transition: none; }
+}
