@@ -162,3 +162,37 @@ export function stopVoice() {
   playing?.stop(); playing = null;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
 }
+
+/** Records a few seconds from the microphone. `toggle` starts or finishes, and fails if the microphone is off. */
+export function useRecorder(maxSeconds: number, onDone: (recording: Blob) => void) {
+  const [listening, setListening] = useState(false);
+  const recorder = useRef<MediaRecorder | null>(null);
+  useEffect(() => () => { recorder.current?.stream.getTracks().forEach((track) => track.stop()); stopVoice(); }, []);
+
+  async function toggle() {
+    if (recorder.current?.state === "recording") return recorder.current.stop();
+    unlockSound(); stopVoice();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const parts: Blob[] = [];
+    const mic = new MediaRecorder(stream);
+    recorder.current = mic;
+    mic.ondataavailable = (e) => parts.push(e.data);
+    mic.onstop = () => {
+      stream.getTracks().forEach((track) => track.stop());
+      setListening(false);
+      onDone(new Blob(parts, { type: mic.mimeType }));
+    };
+    mic.start();
+    setListening(true);
+    setTimeout(() => { if (mic.state === "recording") mic.stop(); }, maxSeconds * 1000);
+  }
+  return { listening, toggle };
+}
+
+/** Sends a recording, or nothing, and returns the server's answer. */
+export async function postRecording<T>(url: string, recording: Blob | null): Promise<T> {
+  const res = await fetch(url, { method: "POST", body: recording, headers: recording ? { "Content-Type": recording.type || "audio/webm" } : {} });
+  const data = await res.json();
+  if (!res.ok) throw new ApiError(data.error, res.status);
+  return data;
+}

@@ -16,6 +16,8 @@ create table if not exists counters (
 alter table counters add column if not exists joining_open boolean not null default true;
 alter table counters add column if not exists paused_until timestamptz;
 alter table counters add column if not exists pause_reason text;
+alter table counters add column if not exists name_asks int not null default 0;    -- spoken names in this 10 minutes
+alter table counters add column if not exists name_asks_from timestamptz not null default now();
 
 create table if not exists staff (
   id uuid primary key default gen_random_uuid(),

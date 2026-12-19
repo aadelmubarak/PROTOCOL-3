@@ -31,3 +31,17 @@ export function answer(lang: Lang, view: View, intent: Intent): string {
   const pause = view.pause ? `${t.paused.replace("{n}", String(view.pause.minutes))}. ${t[view.pause.reason]}.` : "";
   return [token, pause, place, view.goNow ? t.goNow : ""].filter(Boolean).join(" ");
 }
+
+/**
+ * The name from a sentence such as "My name is Ravi", "Mera naam Ravi hai" or "Naa peru Ravi".
+ * Digits are dropped, so a spoken phone number is never saved.
+ */
+export function spokenName(words: string): string {
+  const name = words.replace(/[^\p{L}\p{M}\s'.-]/gu, " ").replace(/[.\s]+/g, " ").trim()
+    .replace(/^(hello|hi|namaste|namaskaram)\s+/i, "")
+    .replace(/^(my name is|my name's|name is|i am|i'm|this is|(mera|meraa) (naam|nam)|main|naa? peru|nenu)\s+/i, "")
+    .replace(/\s+(hai|hain|hoon|hun|hu|andi)$/i, "").trim();
+  let short = "";
+  for (const word of name.split(" ")) if ((short + " " + word).trim().length <= 30) short = `${short} ${word}`.trim(); else break;
+  return short.charAt(0).toUpperCase() + short.slice(1);
+}

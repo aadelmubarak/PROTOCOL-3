@@ -2,6 +2,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Reveal, Rise, Rolling } from "@/components/motion";
+import { SayName } from "@/components/say-name";
 import { Scene } from "@/components/scene";
 import { Arrow, Button, Field, LangPicker, Logo, PauseNote, Problem } from "@/components/ui";
 import { api, useLang, useLive, useStored } from "@/lib/client";
@@ -13,6 +14,7 @@ export default function JoinPage() {
   const { lang, setLang, t } = useLang();
   const { data, error: missing } = useLive<Awaited<ReturnType<typeof publicView>>>(`/api/counters/${slug}/public`, 5000);
   const [saved, setSaved] = useStored(`tokentap:token:${slug}`);
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -20,8 +22,7 @@ export default function JoinPage() {
     e.preventDefault();
     setBusy(true); setError("");
     try {
-      const nickname = String(new FormData(e.currentTarget).get("nickname"));
-      const { secret } = await api<{ secret: string }>(`/api/counters/${slug}/join`, { nickname, lang });
+      const { secret } = await api<{ secret: string }>(`/api/counters/${slug}/join`, { nickname: name, lang });
       setSaved(secret);
       router.push(`/t/${secret}`);
     } catch (err) { setError((err as Error).message); setBusy(false); }
@@ -52,7 +53,8 @@ export default function JoinPage() {
               </div>
             ) : !data.open ? <p role="status" className="text-xl font-semibold">{t.closed}</p> : (
               <form onSubmit={join} className="space-y-4">
-                <Field name="nickname" label={t.nickname} hint={t.nicknameHint} required maxLength={30} autoComplete="off" />
+                <Field name="nickname" label={t.nickname} hint={t.nicknameHint} required maxLength={30} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+                <SayName slug={slug} lang={lang} onName={setName} />
                 <Problem>{error}</Problem>
                 <Button type="submit" className="w-full text-lg" disabled={busy}>{t.getToken} <Arrow /></Button>
               </form>

@@ -10,7 +10,7 @@ TokenTap replaces paper tokens at clinics, hospitals, ration shops and college o
 
 | Who | Features |
 | --- | --- |
-| Visitor | Join by QR with a nickname, live token and people ahead, wait estimate, alert at three people ahead, **ask by voice**, **walk-back alert**, let others go first, leave the queue, English / Hindi / Telugu |
+| Visitor | Join by QR with a typed or **spoken** nickname, live token and people ahead, wait estimate, alert at three people ahead, **ask by voice**, **walk-back alert**, let others go first, leave the queue, English / Hindi / Telugu |
 | Staff | Login, call next, served, skip, recall, priority with a required reason, add walk-ins who have no phone and print their slip, pause with a reason, stop new tokens, activity log |
 | Admin | Everything staff can do, plus staff logins and today's summary (served, skipped, average wait, busiest hour) |
 | Waiting room | Now serving and next tokens, QR code to join, spoken announcements |
@@ -18,6 +18,7 @@ TokenTap replaces paper tokens at clinics, hospitals, ration shops and college o
 ## What is new here
 
 - **Ask your token.** Tap once and ask "How long do I have to wait?" in English, Hindi or Telugu. TokenTap detects the language and speaks the answer in it. The answer is built only from the live queue, so it cannot make anything up. **Read it to me** does the same without speaking. This is for people who find talking easier than reading.
+- **Say my name.** People who cannot type can speak their name to join. It is written in English letters so staff can read it, and spoken back so the visitor can check it.
 - **Walk-back alert.** Say you are 5, 10 or 20 minutes away. The phone tells you when to start back, using the live wait, not just when three people are left.
 - **I need more time.** Running late? Let the next two people go first and keep your token, instead of being skipped.
 - **Honest pauses.** Staff pause for a break, an emergency or a technical problem. Every phone and the waiting room screen show why and for how long, and waits include the pause.
@@ -84,7 +85,7 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 - The only visitor detail stored is a nickname, plus a push address if they turn on alerts.
 - Each token has a random private link. Only its hash is stored. Visitors see their own token and public queue numbers, never other people's names on a screen.
 - The waiting room voice says the nickname with the token. The join page says so first, and any nickname works. Clips are kept for one day, and nobody can fetch a name's clip before that person is called.
-- Voice questions are sent to Sarvam AI to be understood, and the page says so. TokenTap does not store the recording. Each token gets 30 questions, which limits cost and misuse.
+- Voice questions and spoken names are sent to Sarvam AI to be understood, and the page says so. TokenTap does not store the recording. Each token gets 30 questions, and each counter 60 spoken names in 10 minutes, which limits cost and misuse. Digits are removed from spoken names, so a phone number is never saved.
 - Passcodes are hashed with scrypt, logins lock for 5 minutes after 5 wrong tries, and the server checks the role and the counter on every staff request.
 - Only staff decide priority, and the reason is always required and logged.
 
@@ -93,6 +94,7 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 - Estimates are not guarantees, and the visitor page says so.
 - On iPhones, alerts with the page closed need the site added to the Home Screen. The on-page alert works everywhere.
 - Without a Sarvam key, or if Sarvam is unreachable, announcements use the voices installed on the device, which may not include Hindi or Telugu.
+- Speech recognition can spell a name differently. The visitor can correct it before joining.
 - Voice questions need a microphone and a Sarvam key. They understand questions about the wait, who is being served, needing more time and leaving. Anything else gets the token's status.
 - The Hindi and Telugu text has not yet been reviewed by native speakers.
 - Each counter has one queue. Several counters sharing a queue is future work.

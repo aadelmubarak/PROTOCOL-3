@@ -168,6 +168,17 @@ export async function spendAsk(db: Db, secret: string) {
   if (row.asks > MAX_ASKS) throw new Error("TOO_MANY_ASKS");
 }
 
+/** Spoken names happen before anyone has a token, so the limit is per counter: 60 in 10 minutes. */
+export const MAX_NAME_ASKS = 60;
+export async function spendNameAsk(db: Db, counterId: string) {
+  const [row] = await db.query<{ name_asks: number }>(
+    `update counters set
+       name_asks = case when name_asks_from < now() - interval '10 minutes' then 1 else name_asks + 1 end,
+       name_asks_from = case when name_asks_from < now() - interval '10 minutes' then now() else name_asks_from end
+     where id = $1 returning name_asks`, [counterId]);
+  if (row.name_asks > MAX_NAME_ASKS) throw new Error("TOO_MANY_NAMES");
+}
+
 export async function savePush(db: Db, secret: string, subscription: object, lang: string) {
   await db.query("update tokens set push = $2::text::jsonb, lang = $3 where secret_hash = $1",
     [hash(secret), JSON.stringify(subscription), lang]);

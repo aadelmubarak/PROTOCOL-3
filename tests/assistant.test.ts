@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { answer, understand } from "@/lib/assistant";
+import { answer, spokenName, understand } from "@/lib/assistant";
 import { memoryDb, type Db } from "@/lib/db";
 import * as q from "@/lib/queue";
 import { createDemo } from "@/lib/setup";
@@ -40,6 +40,22 @@ describe("questions by voice", () => {
     for (let i = 0; i < q.MAX_ASKS; i++) await q.spendAsk(db, other);
     await expect(q.spendAsk(db, other)).rejects.toThrow("TOO_MANY_ASKS");
     await expect(q.spendAsk(db, "made-up")).rejects.toThrow("NOT_FOUND");
+  });
+});
+
+describe("names by voice", () => {
+  it("keeps only the name", () => {
+    const cases = { "My name is Adel Mubarak,": "Adel Mubarak", "Deepshika,": "Deepshika", "Mera naam Ravi Kumar hai.": "Ravi Kumar", "Sunita.": "Sunita",
+      "Naa peru Lakshmi.": "Lakshmi", "Venkatesh": "Venkatesh", "Hello, I am Naomi": "Naomi", "Ravi 98765 43210": "Ravi", "12345": "", "...": "" };
+    for (const [words, name] of Object.entries(cases)) expect([words, spokenName(words)]).toEqual([words, name]);
+    expect(spokenName("Venkata Subrahmanyam Narasimha Rao Garu").length).toBeLessThanOrEqual(30);
+  });
+
+  it("limits spoken names for each counter, then opens again", async () => {
+    for (let i = 0; i < q.MAX_NAME_ASKS; i++) await q.spendNameAsk(db, counter.id);
+    await expect(q.spendNameAsk(db, counter.id)).rejects.toThrow("TOO_MANY_NAMES");
+    await db.query("update counters set name_asks_from = now() - interval '11 minutes' where id = $1", [counter.id]);
+    await q.spendNameAsk(db, counter.id);
   });
 });
 

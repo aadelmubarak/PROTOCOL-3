@@ -41,8 +41,9 @@ export async function say(db: Db, lang: Lang, text: string): Promise<Buffer | nu
   }
 }
 
-/** A visitor's short recording as words, with the language Sarvam AI detected. Null if nothing was understood. */
-export async function listen(recording: ArrayBuffer, type: string): Promise<{ words: string; lang: Lang | null } | null> {
+/** A visitor's short recording as words, with the language Sarvam AI detected. Null if nothing was understood.
+ * "translit" writes the words in English letters, whatever language was spoken. */
+export async function listen(recording: ArrayBuffer, type: string, mode: "transcribe" | "translit" = "transcribe"): Promise<{ words: string; lang: Lang | null } | null> {
   const key = process.env.SARVAM_API_KEY;
   if (!key) return null;
   try {
@@ -50,6 +51,7 @@ export async function listen(recording: ArrayBuffer, type: string): Promise<{ wo
     const plain = type.split(";")[0] || "audio/webm"; // browsers add ";codecs=opus"
     form.append("file", new Blob([recording], { type: plain }), `question.${plain.split("/")[1]}`);
     form.append("model", "saaras:v3");
+    form.append("mode", mode);
     form.append("language_code", "unknown");
     const res = await fetch("https://api.sarvam.ai/speech-to-text", {
       method: "POST", headers: { "api-subscription-key": key }, body: form, signal: AbortSignal.timeout(10_000),
