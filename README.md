@@ -1,0 +1,94 @@
+# TokenTap: digital walk-in queue
+
+Scan, get a token, and wait your turn from anywhere.
+
+TokenTap replaces paper tokens at clinics, hospitals, ration shops and college offices. Visitors scan a QR code and get a live token on their phone, with no app, login or phone number. Staff run the queue from one screen, and a waiting room screen shows and speaks the token being served.
+
+> Built by team **CodeX** for Protocol 03 "Hostile Takeover", Round 2. Based on an anonymized concept assigned by Code Variant (CV-P03-049).
+
+## What it does
+
+| Who | Features |
+| --- | --- |
+| Visitor | Join by QR with a nickname, live token and people ahead, wait estimate, alert at three people ahead, leave the queue, English / Hindi / Telugu |
+| Staff | Login, call next, served, skip, recall, priority with a required reason, add walk-ins who have no phone, activity log |
+| Admin | Everything staff can do, plus staff logins and today's summary (served, skipped, average wait, busiest hour) |
+| Waiting room | Now serving and next tokens, QR code to join, spoken announcements |
+
+**Our addition:** the waiting room screen chimes and speaks each token aloud in English, Hindi and Telugu, using Sarvam AI voices. People without a phone, or who cannot read the screen, also know when to go.
+
+## Design
+
+- **The picture is the data.** The visitor's page shows a clinic with the queue walking towards it. The number of people in front of your figure is your real place, so it can be understood without reading. It draws up to seven people; the number shows the rest.
+- **One arc of tickets.** On the waiting room screen, calling a token turns the arc and that ticket grows into the centre.
+- **Your turn is hard to miss.** The whole phone screen changes colour.
+- Motion follows the device's "reduce motion" setting and nothing loops. The type is Anek, an Indian family that matches across English, Hindi and Telugu. The illustration is drawn in code for this project.
+
+## Demo steps (about 3 minutes)
+
+1. Open the home page and choose **Start the demo**. It creates a private sample clinic: A-01 to A-07 served at 3 minutes each, A-08 at the counter, A-09 to A-13 waiting.
+2. Open **Join as a visitor** and enter a nickname. You get **A-14, 6 people ahead, about 18 min**. Try Hindi or Telugu and turn on alerts.
+3. Open **Staff console**. Choose **Priority** on a waiting token and enter "Clinical priority". It moves ahead and the reason is logged.
+4. Under **Add a walk-in**, enter a name. The visitor gets **A-15** without a phone.
+5. Open **Waiting room screen** and turn on voice. In the console, choose **Served**, then **Call next**, and watch all the screens update.
+6. When A-14 has three people ahead, its phone shows the alert.
+
+## Run it locally
+
+You need Node.js 20.9 or newer.
+
+```bash
+npm install
+npm run keys     # writes a session secret and push keys to .env.local
+npm run dev      # http://localhost:3000
+```
+
+With no `DATABASE_URL`, development uses an in-memory Postgres (PGlite), so there is nothing else to install. Its data is lost when the server stops.
+
+For a real database, put a Postgres connection string in `.env.local` as `DATABASE_URL`, then run `npm run db:setup`. For spoken announcements in all three languages, add a `SARVAM_API_KEY`. See `.env.example` for every variable.
+
+```bash
+npm test         # queue rules, against a real Postgres engine
+npm run typecheck
+npm run lint
+```
+
+## How it works
+
+Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
+
+- `sql/schema.sql`: tables and the two functions that change a queue. Each locks the counter's row first, so two staff tapping at once cannot call two people or issue the same number.
+- `lib/queue.ts`: every queue read and write. `lib/estimate.ts`: the wait formula.
+- `lib/voice.ts`: asks Sarvam AI (Bulbul v3) for each announcement once and saves the clip, so repeats are instant and free. Only the token number is sent, never a name.
+- `app/api/`: the server endpoints. `app/c/[slug]/`: join, staff and waiting room pages. `app/t/[secret]/`: the visitor's token.
+
+**Wait estimate** = people ahead × average service time of the last 10 people served. The person at the counter counts as ahead. Until someone is served, it uses the minutes entered at setup.
+
+**Order:** recalled visitors, then priority, then token number.
+
+**Live updates** use short polling every 2 to 5 seconds. Phones refresh at once when they wake or reconnect, and the place in the queue lives on the server.
+
+## Privacy and security
+
+- The only visitor detail stored is a nickname, plus a push address if they turn on alerts.
+- Each token has a random private link. Only its hash is stored. Visitors see their own token and public queue numbers, never other people's names.
+- Passcodes are hashed with scrypt, logins lock for 5 minutes after 5 wrong tries, and the server checks the role and the counter on every staff request.
+- Only staff decide priority, and the reason is always required and logged.
+
+## Limits
+
+- Estimates are not guarantees, and the visitor page says so.
+- On iPhones, alerts with the page closed need the site added to the Home Screen. The on-page alert works everywhere.
+- Without a Sarvam key, or if Sarvam is unreachable, announcements use the voices installed on the device, which may not include Hindi or Telugu.
+- The Hindi and Telugu text has not yet been reviewed by native speakers.
+- Each counter has one queue. Several counters sharing a queue is future work.
+
+## What we kept, simplified and improved
+
+- **Kept:** the full flow in the brief: setup, join, wait, alert, call, serve.
+- **Simplified:** polling instead of a realtime service, so it runs on any Postgres. No SMS.
+- **Improved:** spoken calls on the waiting room screen, a daily summary and a one-tap demo.
+
+## Use of AI tools
+
+This project was built during the event with Claude Code (Anthropic), which wrote most of the code, tests and this README under the participant's direction.
