@@ -5,23 +5,33 @@ import { useState } from "react";
 import { Reveal, SPRING } from "@/components/motion";
 import { Scene } from "@/components/scene";
 import { Arrow, Button, Logo, pill, Problem } from "@/components/ui";
-import { api } from "@/lib/client";
+import { api, useStored } from "@/lib/client";
 
-interface Demo { slug: string; name: string; passcode: string; }
+interface Demo { slug: string; name: string; passcode: string; startedAt: number; }
+const DEMO_HOURS = 6;
 const STOPS = [
-  { path: "", title: "Join as a visitor", text: "You get token A-14, with 6 people ahead.", tone: "bg-lime text-ink", tilt: -2 },
+  { path: "", title: "Join as a visitor", text: "Get a live token and see how many are ahead.", tone: "bg-lime text-ink", tilt: -2 },
   { path: "/staff", title: "Staff console", text: "Call, skip, give priority, add a walk-in.", tone: "bg-ink text-paper", tilt: 1.5 },
   { path: "/display", title: "Waiting room screen", text: "Shows and speaks each token.", tone: "bg-card text-ink", tilt: -1 },
 ];
 
 export default function Home() {
-  const [demo, setDemo] = useState<Demo | null>(null);
+  // Remembered, so coming back to this page opens the same clinic as the tabs already open.
+  const [stored, setStored] = useStored("tokentap:demo");
+  const [open, setOpen] = useState(false);
+  const demo = open && stored ? (JSON.parse(stored) as Demo) : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function startDemo() {
+  async function startDemo(fresh: boolean) {
+    const saved = stored ? (JSON.parse(stored) as Demo) : null;
+    if (!fresh && saved && Date.now() - saved.startedAt < DEMO_HOURS * 3_600_000) return setOpen(true);
     setBusy(true); setError("");
-    try { setDemo(await api<Demo>("/api/demo", {})); }
+    try {
+      const made = await api<Omit<Demo, "startedAt">>("/api/demo", {});
+      setStored(JSON.stringify({ ...made, startedAt: Date.now() }));
+      setOpen(true);
+    }
     catch (e) { setError((e as Error).message); }
     setBusy(false);
   }
@@ -39,7 +49,7 @@ export default function Home() {
             <h1 className="max-w-[8.6em] text-[clamp(2.9rem,7.4vw,5.4rem)] leading-[0.98] font-semibold"><Reveal text="Wait your turn, not in a line." delay={250} /></h1>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 1 }} className="mt-5 flex flex-col items-center gap-5 lg:items-start">
               <p className="max-w-md text-xl leading-snug">Scan a code, get a live token, and go sit in the shade. We alert you when it is nearly your turn.</p>
-              <Button kind="lime" className="text-lg" disabled={busy} onClick={startDemo}>{busy ? "Opening the clinic…" : "Try the live demo"} <Arrow dark /></Button>
+              <Button kind="lime" className="text-lg" disabled={busy} onClick={() => startDemo(false)}>{busy ? "Opening the clinic…" : "Try the live demo"} <Arrow dark /></Button>
               <Problem>{error}</Problem>
             </motion.div>
           </motion.main>
@@ -60,6 +70,11 @@ export default function Home() {
               ))}
             </ol>
             <p className="mt-6 text-muted">You are logged in as staff here. On another device use name <b className="text-ink">{demo.name}</b>, passcode <b className="text-ink">{demo.passcode}</b>.</p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Button kind="plain" disabled={busy} onClick={() => startDemo(true)}>{busy ? "Opening a new clinic…" : "Start again with a new clinic"}</Button>
+              <p className="text-muted">A new clinic has its own queue. Close the old tabs first.</p>
+            </div>
+            <Problem>{error}</Problem>
           </motion.main>
         )}
       </AnimatePresence>

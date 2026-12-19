@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useRef, useEffect, useState, useSyncExternalStore } from "react";
 import { dict, LANGS, SPEECH, spoken, type Lang } from "./i18n";
 
 export class ApiError extends Error {
@@ -48,12 +48,18 @@ export function useLive<T>(url: string, everyMs = 3000) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [offline, setOffline] = useState(false);
+  const asked = useRef(0);
+  const shown = useRef(0);
 
   const refresh = useCallback(async () => {
+    const turn = ++asked.current;
     try {
       const next = await api<T>(url);
+      if (turn < shown.current) return; // a slow, older answer must not replace a newer one
+      shown.current = turn;
       setData(next); setError(null); setOffline(false);
     } catch (e) {
+      if (turn < shown.current) return;
       if (e instanceof ApiError && e.status < 500) { setError(e); setOffline(false); }
       else setOffline(true);
     }

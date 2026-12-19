@@ -28,11 +28,12 @@ TokenTap replaces paper tokens at clinics, hospitals, ration shops and college o
 
 ## Demo steps (about 3 minutes)
 
-1. Open the home page and choose **Start the demo**. It creates a private sample clinic: A-01 to A-07 served at 3 minutes each, A-08 at the counter, A-09 to A-13 waiting.
+1. Open the home page and choose **Try the live demo**. It creates a private sample clinic: A-01 to A-07 served at 3 minutes each, A-08 at the counter, A-09 to A-13 waiting.
 2. Open **Join as a visitor** and enter a nickname. You get **A-14, 6 people ahead, about 18 min**. Try Hindi or Telugu and turn on alerts.
 3. Open **Staff console**. Choose **Priority** on a waiting token and enter "Clinical priority". It moves ahead and the reason is logged.
 4. Under **Add a walk-in**, enter a name. The visitor gets **A-15** without a phone.
-5. Open **Waiting room screen** and turn on voice. In the console, choose **Served**, then **Call next**, and watch all the screens update.
+5. Open **Waiting room screen** and turn on voice. In the console, choose **Served, call A-…** and watch all the screens update. **Served** alone leaves the counter free, for a break.
+   Coming back to the home page reopens the same clinic. **Start again with a new clinic** makes a separate queue.
 6. When A-14 has three people ahead, its phone shows the alert.
 
 ## Run it locally

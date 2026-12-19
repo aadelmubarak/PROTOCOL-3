@@ -87,10 +87,10 @@ export default function StaffPage() {
   const [problem, setProblem] = useState("");
   const [prioritising, setPrioritising] = useState<string | null>(null);
 
-  async function send(body: object) {
+  async function send(...steps: object[]) {
     setBusy(true); setProblem("");
     let ok = true;
-    try { await api(`/api/counters/${slug}/queue`, body); }
+    try { for (const step of steps) await api(`/api/counters/${slug}/queue`, step); }
     catch (e) { ok = false; setProblem((e as Error).message); }
     await refresh();
     setBusy(false);
@@ -127,8 +127,10 @@ export default function StaffPage() {
             {current ? <>
               <motion.p key={current.label} initial={{ x: 80, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="text-8xl leading-none font-bold tracking-tight text-lime">{current.label}</motion.p>
               <p className="mb-5 text-xl">{current.nickname}{current.priority && ` · Priority: ${current.priority}`}</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr]">
-                <Button kind="lime" className="col-span-2 text-lg sm:col-span-1" disabled={busy} onClick={() => send({ action: "serve", tokenId: current.id })}>Served</Button>
+              {data.waiting.length > 0 && <Button kind="lime" className="mb-2 w-full text-lg" disabled={busy}
+                onClick={() => send({ action: "serve", tokenId: current.id }, { action: "call_next" })}>Served, call {data.waiting[0].label} <Arrow dark /></Button>}
+              <div className="grid grid-cols-3 gap-2">
+                <Button kind={data.waiting.length ? "ghost" : "lime"} disabled={busy} onClick={() => send({ action: "serve", tokenId: current.id })}>Served</Button>
                 <Button kind="ghost" disabled={busy} onClick={() => send({ action: "recall", tokenId: current.id })}>Call again</Button>
                 <Button kind="ghost" disabled={busy} onClick={() => send({ action: "skip", tokenId: current.id })}>Skip</Button>
               </div>
