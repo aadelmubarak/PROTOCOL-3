@@ -1,0 +1,113 @@
+"use client";
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Rise, Rolling, SPRING } from "@/components/motion";
+import { Scene } from "@/components/scene";
+import { Arrow, Button, LangPicker, Logo, Problem, Shell } from "@/components/ui";
+import { api, chime, unlockSound, useLang, useLive, useStored } from "@/lib/client";
+import type { visitorView } from "@/lib/queue";
+
+type View = NonNullable<Awaited<ReturnType<typeof visitorView>>>;
+
+async function subscribe(secret: string, lang: string) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+  const { key } = await api<{ key: string | null }>("/api/push-key");
+  if (!key) return;
+  await navigator.serviceWorker.register("/sw.js");
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  await (await caches.open("tokentap")).put("/my-token", new Response(`/t/${secret}`));
+  await api(`/api/tokens/${secret}`, { action: "subscribe", subscription: subscription.toJSON(), lang });
+}
+
+export default function TokenPage() {
+  const { secret } = useParams<{ secret: string }>();
+  const { lang, setLang, t } = useLang();
+  const { data, error, offline, refresh } = useLive<View>(`/api/tokens/${secret}`);
+  const [alerts, setAlerts] = useState<"off" | "on" | "blocked">("off");
+  const [, setSaved] = useStored(`tokentap:token:${data?.slug ?? ""}`);
+  const announced = useRef("");
+
+  // Alert once at three ahead, and again each time staff call this token.
+  const stage = !data ? "" : data.status === "called" ? `called-${data.callCount}` : data.near ? "near" : "";
+  useEffect(() => {
+    if (!stage || announced.current === stage) return;
+    announced.current = stage;
+    chime();
+    navigator.vibrate?.([300, 150, 300]);
+  }, [stage]);
+
+  // A finished token should not block the visitor from joining again.
+  const finished = data?.status === "served" || data?.status === "left";
+  useEffect(() => { if (finished) setSaved(null); }, [finished, setSaved]);
+
+  async function turnOnAlerts() {
+    unlockSound();
+    try {
+      const allowed = "Notification" in window && (await Notification.requestPermission()) === "granted";
+      if (allowed) await subscribe(secret, lang);
+      setAlerts(allowed ? "on" : "blocked");
+    } catch { setAlerts("blocked"); }
+  }
+
+  async function leave() {
+    if (!window.confirm(t.leaveConfirm)) return;
+    await api(`/api/tokens/${secret}`, { action: "leave" }).catch(() => {});
+    await refresh();
+  }
+
+  if (error?.status === 404) return <Shell><Problem>{t.notFound}</Problem></Shell>;
+  if (!data) return <Shell><p>{offline ? t.reconnecting : t.loading}</p></Shell>;
+
+  const message = data.status === "called" ? t.yourTurn : data.status !== "waiting" ? t[data.status]
+    : data.near ? (data.ahead === 0 ? t.youAreNext : t.almostThere) : "";
+
+  const called = data.status === "called";
+  const picker = <LangPicker lang={lang} onChange={setLang} label={t.language} />;
+
+  return (
+    <div className="meadow flex flex-1 justify-center">
+    <div className="relative isolate flex min-h-svh w-full max-w-lg flex-col overflow-hidden bg-paper">
+      <Scene ahead={called || finished ? 0 : data.ahead} label={data.label} view="500 330 700 670" className="absolute inset-x-0 top-0 -z-20 h-[max(44svh,min(96vw,27rem))]" />
+      {/* When the token is called, the colour of its tag fills the whole screen. */}
+      <AnimatePresence>
+        {called && <motion.div key={data.callCount} className="absolute inset-0 -z-10 bg-lime" initial={{ clipPath: "circle(0% at 50% 45%)" }} animate={{ clipPath: "circle(150% at 50% 45%)" }}
+          exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1], delay: 0.35 }} />}
+      </AnimatePresence>
+      <header className="flex items-center justify-between gap-2 p-4"><Logo light={!called} />{picker}</header>
+      {offline && <p role="status" className="mx-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-lime-soft px-4 py-3 font-semibold">{t.reconnecting}</p>}
+      <main className={`flex flex-1 flex-col px-2 pb-2 ${called ? "justify-center" : "pt-[max(28svh,min(58vw,19rem))]"}`}>
+        <motion.div layout initial={{ y: -90, clipPath: "inset(100% 0 0 0)" }} animate={{ y: 0, clipPath: "inset(0% 0 0 0)" }} transition={{ ...SPRING, stiffness: 90 }}>
+          <div className={`ticket mx-auto rounded-[2rem] px-6 text-center [--n:13px] [--at:71%] ${called ? "bg-ink py-10 text-lime" : "bg-card py-5"}`}>
+            <p className={called ? "text-paper" : "text-muted"}>{t.yourToken} · {data.nickname}</p>
+            <h1 className={`leading-[0.95] font-bold tracking-tight transition-[font-size] duration-500 ${called ? "text-[8.5rem]" : "text-[6.5rem]"}`}>{data.label}</h1>
+            <p className={`border-t-2 border-dashed pt-3 text-lg ${called ? "border-paper/30 text-paper" : "border-line"}`}>{data.counterName}{data.service && ` · ${data.service}`}</p>
+          </div>
+        </motion.div>
+        <p aria-live="assertive" className={message ? `mt-2 rounded-3xl px-5 py-4 text-center text-2xl leading-snug font-semibold ${called ? "text-ink" : "bg-lime"}` : "sr-only"}>{message}</p>
+        {!called && <Rise className="mt-2 flex-1 space-y-4 rounded-[2rem] bg-card p-5" delay={0.2}>
+          {data.status === "waiting" && <>
+            <div className="flex items-end justify-between gap-4">
+              <p><Rolling value={data.ahead} className="text-7xl leading-[0.85] font-bold" /><span className="block text-lg text-muted">{t.peopleAhead}</span></p>
+              <p className="text-right text-3xl leading-tight font-semibold">{t.aboutMin.replace("{n}", String(data.waitMinutes))}</p>
+            </div>
+            <p className="leading-snug text-muted">{t.estimateNote}</p>
+            {alerts === "off" && <div className="space-y-2">
+              <Button className="w-full text-lg" onClick={turnOnAlerts}>{t.turnOnAlerts} <Arrow /></Button>
+              <p className="text-center text-muted">{t.alertAt}</p>
+            </div>}
+            {alerts === "on" && <p role="status" className="rounded-2xl bg-lime-soft px-4 py-3 font-semibold">{t.alertOn}. {t.alertAt}.</p>}
+            {alerts === "blocked" && <p role="status" className="rounded-2xl bg-paper px-4 py-3">{t.alertBlocked}</p>}
+          </>}
+          {!finished && <p className="flex items-center justify-between text-lg">{t.nowServing} <Rolling value={data.serving ?? t.nobody} className="text-2xl font-bold" /></p>}
+          {(data.status === "waiting" || data.status === "skipped") && <>
+            <p className="leading-snug text-muted">{t.keepLink}</p>
+            <Button kind="danger" className="w-full" onClick={leave}>{t.leave}</Button>
+          </>}
+        </Rise>}
+      </main>
+    </div>
+    </div>
+  );
+}
