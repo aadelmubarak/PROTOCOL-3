@@ -22,7 +22,8 @@ async function connect(): Promise<Db> {
   if (url) {
     const { default: postgres } = await import("postgres");
     // prepare: false is required by Supabase's transaction pooler.
-    const sql = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10 });
+    // DATABASE_PASSWORD is optional: it saves encoding symbols inside the link.
+    const sql = postgres(url, { password: process.env.DATABASE_PASSWORD || undefined, prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10 });
     return {
       query: async <T>(text: string, params: unknown[] = []) =>
         (await sql.unsafe(text, params as never[])) as unknown as T[],
