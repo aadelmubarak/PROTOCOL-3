@@ -108,4 +108,4 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 
 ## Use of AI tools
 
-This project was built during the event with Claude Code (Anthropic), which wrote most of the code, tests and this README under the participant's direction.
+This project was built during the event with Claude Code (Anthropic), which wrote most of the code, user did the test and deployment of the solved problem statement by doing various research.
