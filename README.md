@@ -2,8 +2,6 @@
 
 Scan, get a token, and wait your turn from anywhere.
 
-**Live app: https://tokentap-seven.vercel.app** (press "Try the live demo"). The site and its database both run in Mumbai, close to the people who use it.
-
 TokenTap replaces paper tokens at clinics, hospitals, ration shops and college offices. Visitors scan a QR code and get a live token on their phone, with no app, login or phone number. Staff run the queue from one screen, and a waiting room screen shows and speaks the token being served.
 
 > Built by team **CodeX** for Protocol 03 "Hostile Takeover", Round 2. Based on an anonymized concept assigned by Code Variant (CV-P03-049).
