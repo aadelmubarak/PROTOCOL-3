@@ -17,7 +17,7 @@ TokenTap replaces paper tokens at clinics, hospitals, ration shops and college o
 | Admin | Everything staff can do, plus staff logins and today's summary (served, skipped, average wait, busiest hour) |
 | Waiting room | Now serving and next tokens, QR code to join, spoken announcements |
 
-**Our addition:** the waiting room screen chimes and speaks each token aloud in English, Hindi and Telugu, using Sarvam AI voices. People without a phone, or who cannot read the screen, also know when to go.
+**Our addition:** the waiting room screen chimes and speaks each token and name aloud in English, Hindi and Telugu, using Sarvam AI voices. People without a phone, or who cannot read the screen, also know when to go.
 
 ## Design
 
@@ -61,7 +61,7 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 
 - `sql/schema.sql`: tables and the two functions that change a queue. Each locks the counter's row first, so two staff tapping at once cannot call two people or issue the same number.
 - `lib/queue.ts`: every queue read and write. `lib/estimate.ts`: the wait formula.
-- `lib/voice.ts`: asks Sarvam AI (Bulbul v3) for each announcement once and saves the clip, so repeats are instant and free. Only the token number is sent, never a name.
+- `lib/voice.ts`: asks Sarvam AI (Bulbul v3) for each announcement once and saves the clip for a day, so repeats are instant and free. The token number and nickname are sent to Sarvam to be spoken.
 - `app/api/`: the server endpoints. `app/c/[slug]/`: join, staff and waiting room pages. `app/t/[secret]/`: the visitor's token.
 
 **Wait estimate** = people ahead × average service time of the last 10 people served. The person at the counter counts as ahead. Until someone is served, it uses the minutes entered at setup.
@@ -73,7 +73,8 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 ## Privacy and security
 
 - The only visitor detail stored is a nickname, plus a push address if they turn on alerts.
-- Each token has a random private link. Only its hash is stored. Visitors see their own token and public queue numbers, never other people's names.
+- Each token has a random private link. Only its hash is stored. Visitors see their own token and public queue numbers, never other people's names on a screen.
+- The waiting room voice says the nickname with the token. The join page says so first, and any nickname works. Clips are kept for one day, and nobody can fetch a name's clip before that person is called.
 - Passcodes are hashed with scrypt, logins lock for 5 minutes after 5 wrong tries, and the server checks the role and the counter on every staff request.
 - Only staff decide priority, and the reason is always required and logged.
 

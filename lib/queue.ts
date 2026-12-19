@@ -74,6 +74,13 @@ export async function publicView(db: Db, counter: Counter) {
   };
 }
 
+/** The name to speak for a token that is being served or is about to be. Only the voice uses this. */
+export async function nameToCall(db: Db, counter: Counter, label: string) {
+  const queue = await activeQueue(db, counter.id);
+  const token = queue.slice(0, 5).find((t) => tokenLabel(counter.prefix, t.number) === label);
+  return token ? { nickname: token.nickname, called: token.status === "called" } : null;
+}
+
 async function findBySecret(db: Db, secret: string) {
   const [row] = await db.query<{ id: string; counter_id: string; slug: string; number: number; nickname: string; status: Status; call_count: number }>(
     `select t.id, t.counter_id, c.slug, t.number, t.nickname, t.status, t.call_count

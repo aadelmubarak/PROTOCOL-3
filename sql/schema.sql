@@ -59,7 +59,7 @@ create table if not exists audit_log (
   created_at timestamptz not null default clock_timestamp()
 );
 
--- Spoken announcements, each generated once. They hold a token number, never a name.
+-- Spoken announcements, each generated once. They contain a name, so the app deletes them after a day.
 create table if not exists voice_clips (
   id text primary key,
   audio text not null,                  -- MP3, base64

@@ -3,7 +3,7 @@ export type Lang = keyof typeof LANGS;
 export const SPEECH: Record<Lang, string> = { en: "en-IN", hi: "hi-IN", te: "te-IN" };
 
 const en = {
-  joinTitle: "Join the queue", nickname: "Name or nickname", nicknameHint: "No phone number or login needed.",
+  joinTitle: "Join the queue", nickname: "Name or nickname", nicknameHint: "This is called out when it is your turn. No phone number or login needed.",
   getToken: "Get my token", haveToken: "You already have a token here", openToken: "Open my token", newToken: "Get another token",
   waitingNow: "Waiting now", you: "You", yourToken: "Your token", peopleAhead: "people ahead", aboutMin: "About {n} min",
   estimateNote: "This is an estimate, not a guarantee. Staff may call urgent cases first.",
@@ -22,7 +22,7 @@ const en = {
 export type Dict = typeof en;
 
 const hi: Dict = {
-  joinTitle: "कतार में शामिल हों", nickname: "नाम या उपनाम", nicknameHint: "फ़ोन नंबर या लॉगिन की ज़रूरत नहीं।",
+  joinTitle: "कतार में शामिल हों", nickname: "नाम या उपनाम", nicknameHint: "आपकी बारी आने पर यह नाम पुकारा जाएगा। फ़ोन नंबर या लॉगिन की ज़रूरत नहीं।",
   getToken: "मेरा टोकन लें", haveToken: "आपके पास यहाँ पहले से टोकन है", openToken: "मेरा टोकन खोलें", newToken: "एक और टोकन लें",
   waitingNow: "अभी प्रतीक्षा में", you: "आप", yourToken: "आपका टोकन", peopleAhead: "लोग आपसे आगे", aboutMin: "लगभग {n} मिनट",
   estimateNote: "यह अनुमान है, गारंटी नहीं। ज़रूरी मामलों को पहले बुलाया जा सकता है।",
@@ -40,7 +40,7 @@ const hi: Dict = {
 };
 
 const te: Dict = {
-  joinTitle: "క్యూలో చేరండి", nickname: "పేరు లేదా ముద్దుపేరు", nicknameHint: "ఫోన్ నంబర్ లేదా లాగిన్ అవసరం లేదు.",
+  joinTitle: "క్యూలో చేరండి", nickname: "పేరు లేదా ముద్దుపేరు", nicknameHint: "మీ వంతు వచ్చినప్పుడు ఈ పేరు పిలుస్తారు. ఫోన్ నంబర్ లేదా లాగిన్ అవసరం లేదు.",
   getToken: "నా టోకెన్ తీసుకోండి", haveToken: "మీకు ఇక్కడ ఇప్పటికే టోకెన్ ఉంది", openToken: "నా టోకెన్ తెరవండి", newToken: "మరో టోకెన్ తీసుకోండి",
   waitingNow: "ఇప్పుడు వేచి ఉన్నారు", you: "మీరు", yourToken: "మీ టోకెన్", peopleAhead: "మంది మీ ముందు ఉన్నారు", aboutMin: "సుమారు {n} నిమిషాలు",
   estimateNote: "ఇది అంచనా మాత్రమే, హామీ కాదు. అత్యవసరమైన వారిని ముందుగా పిలవవచ్చు.",
@@ -59,8 +59,10 @@ const te: Dict = {
 
 export const dict: Record<Lang, Dict> = { en, hi, te };
 
-/** The sentence spoken for a token: "A-08" is said as "A 8". */
-export function spoken(lang: Lang, label: string) {
+/** The sentence spoken for a token: "A-08", "Asha" is said as "A 8, Asha". Symbols and emoji in names are skipped. */
+export function spoken(lang: Lang, label: string, name = "") {
   const [letter, number] = label.split("-");
-  return dict[lang].announce.replace("{t}", `${letter} ${Number(number)}`);
+  const clean = name.replace(/[^\p{L}\p{M}\p{N}\s.'-]/gu, " ").replace(/\s+/g, " ").trim();
+  const token = `${letter} ${Number(number)}`;
+  return dict[lang].announce.replace("{t}", () => (/[\p{L}\p{N}]/u.test(clean) ? `${token}, ${clean}` : token));
 }
