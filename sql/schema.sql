@@ -12,6 +12,10 @@ create table if not exists counters (
   last_number int not null default 0,
   created_at timestamptz not null default now()
 );
+-- Added later, so databases that already have the table get them too.
+alter table counters add column if not exists joining_open boolean not null default true;
+alter table counters add column if not exists paused_until timestamptz;
+alter table counters add column if not exists pause_reason text;
 
 create table if not exists staff (
   id uuid primary key default gen_random_uuid(),
@@ -29,7 +33,7 @@ create table if not exists tokens (
   counter_id uuid not null references counters(id) on delete cascade,
   number int not null,
   nickname text not null,
-  secret_hash text unique,              -- null for staff-added walk-ins
+  secret_hash text unique,              -- hash of the private link
   source text not null check (source in ('qr', 'walkin')),
   status text not null default 'waiting'
     check (status in ('waiting', 'called', 'served', 'skipped', 'left')),
@@ -45,6 +49,9 @@ create table if not exists tokens (
   served_at timestamptz,
   unique (counter_id, number)
 );
+alter table tokens add column if not exists travel_minutes int not null default 0; -- how far away the visitor is
+alter table tokens add column if not exists go_alerted_at timestamptz;
+alter table tokens add column if not exists asks int not null default 0;           -- voice questions used
 create index if not exists tokens_queue_idx on tokens (counter_id, status, rank, ranked_at, number);
 -- Only one token can be at the counter at a time.
 create unique index if not exists tokens_one_called_idx on tokens (counter_id) where status = 'called';
@@ -81,6 +88,9 @@ declare n int; t tokens;
 begin
   update counters set last_number = last_number + 1 where id = p_counter returning last_number into n;
   if n is null then raise exception 'NOT_FOUND'; end if;
+  if p_source = 'qr' and not (select joining_open from counters where id = p_counter) then
+    raise exception 'JOIN_CLOSED';
+  end if;
   if p_source = 'qr' and (select count(*) from tokens where counter_id = p_counter and source = 'qr'
       and created_at > now() - interval '1 minute') >= 40 then
     raise exception 'TOO_MANY_JOINS';
@@ -94,7 +104,7 @@ end $$;
 create or replace function queue_action(
   p_counter uuid, p_action text, p_token uuid, p_reason text, p_actor text
 ) returns uuid language plpgsql as $$
-declare t tokens; active uuid;
+declare t tokens; behind tokens; active uuid;
 begin
   perform 1 from counters where id = p_counter for update;
   select id into active from tokens where counter_id = p_counter and status = 'called';
@@ -124,6 +134,15 @@ begin
     elsif p_action = 'priority' and t.status = 'waiting' then
       if length(trim(coalesce(p_reason, ''))) < 3 then raise exception 'REASON_REQUIRED'; end if;
       update tokens set rank = least(rank, 1), ranked_at = clock_timestamp(), priority_reason = trim(p_reason) where id = t.id;
+    elsif p_action = 'later' and t.status = 'waiting' then                   -- let the next two go first
+      select * into behind from (
+        select * from tokens where counter_id = p_counter and status = 'waiting'
+          and (rank, ranked_at, number) > (t.rank, t.ranked_at, t.number)
+        order by rank, ranked_at, number limit 2) s
+      order by rank desc, ranked_at desc, number desc limit 1;
+      if behind.id is null then raise exception 'NOBODY_BEHIND'; end if;
+      update tokens set rank = behind.rank, ranked_at = behind.ranked_at + interval '1 microsecond',
+        priority_reason = case when behind.rank = 2 then null else priority_reason end, alerted_at = null, go_alerted_at = null where id = t.id;
     elsif p_action = 'leave' and t.status in ('waiting', 'skipped') then
       update tokens set status = 'left', push = null where id = t.id;
     else
@@ -131,6 +150,9 @@ begin
     end if;
   end if;
 
+  if p_action = 'call_next' then                                             -- calling someone ends a pause
+    update counters set paused_until = null where id = p_counter and paused_until is not null;
+  end if;
   insert into audit_log (counter_id, token_id, actor, action, reason)
     values (p_counter, t.id, p_actor, p_action, nullif(trim(coalesce(p_reason, '')), ''));
   return t.id;

@@ -3,7 +3,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Reveal, Rise, Rolling } from "@/components/motion";
 import { Scene } from "@/components/scene";
-import { Arrow, Button, Field, LangPicker, Logo, Problem } from "@/components/ui";
+import { Arrow, Button, Field, LangPicker, Logo, PauseNote, Problem } from "@/components/ui";
 import { api, useLang, useLive, useStored } from "@/lib/client";
 import type { publicView } from "@/lib/queue";
 
@@ -43,13 +43,14 @@ export default function JoinPage() {
               <div><dt className="text-muted">{t.nowServing}</dt><dd className="text-4xl leading-none font-bold"><Rolling value={data.serving ?? t.nobody} /></dd></div>
               <div className="text-right"><dt className="text-muted">{t.waitingNow}</dt><dd className="text-4xl leading-none font-bold"><Rolling value={data.waiting} /></dd></div>
             </dl>
+            {data.pause && <PauseNote pause={data.pause} t={t} />}
             {saved && !busy ? (
               <div className="space-y-3">
                 <p className="text-xl font-semibold">{t.haveToken}</p>
                 <Button className="w-full text-lg" onClick={() => router.push(`/t/${saved}`)}>{t.openToken} <Arrow /></Button>
                 <Button kind="plain" className="w-full" onClick={() => setSaved(null)}>{t.newToken}</Button>
               </div>
-            ) : (
+            ) : !data.open ? <p role="status" className="text-xl font-semibold">{t.closed}</p> : (
               <form onSubmit={join} className="space-y-4">
                 <Field name="nickname" label={t.nickname} hint={t.nicknameHint} required maxLength={30} autoComplete="off" />
                 <Problem>{error}</Problem>

@@ -11,7 +11,7 @@ type View = Awaited<ReturnType<typeof staffView>> & { me: { name: string; role: 
 type Item = View["waiting"][number];
 const REASONS = ["Clinical priority", "Pregnant", "Elderly", "Disability", "With a small child"];
 const VERBS: Record<string, string> = {
-  call_next: "called", serve: "served", skip: "skipped", recall: "recalled", priority: "priority", leave: "left",
+  call_next: "called", serve: "served", skip: "skipped", recall: "recalled", priority: "priority", leave: "left", later: "let others go first", pause: "paused", resume: "resumed", open: "opened to new tokens", close: "closed to new tokens",
   "join:qr": "joined by QR", "join:walkin": "added as walk-in",
 };
 
@@ -44,6 +44,46 @@ function Who({ item }: { item: Item }) {
         {item.priority && <span className="font-semibold text-ink">Priority: {item.priority}</span>}
       </p>
     </div>
+  );
+}
+
+const PAUSES = { break: "Short break", emergency: "Emergency", technical: "Technical problem" };
+/** Tells everyone waiting why the counter has stopped, and stops new tokens at closing time. */
+function CounterControls({ data, busy, send }: { data: View; busy: boolean; send: (...steps: object[]) => Promise<boolean> }) {
+  const [minutes, setMinutes] = useState(10);
+  return (
+    <Card className="space-y-3">
+      <h2 className="text-xl font-bold">{data.pause ? `Paused, ${data.pause.minutes} min left` : "Pause the counter"}</h2>
+      {data.pause ? <>
+        <p className="text-muted">{PAUSES[data.pause.reason]}. Everyone waiting can see this.</p>
+        <Button kind="lime" className="w-full" disabled={busy} onClick={() => send({ action: "pause", minutes: 0, reason: "break" })}>Resume now</Button>
+      </> : <>
+        <div role="group" aria-label="Minutes" className="grid grid-cols-4 gap-2">{[5, 10, 15, 30].map((m) => (
+          <Button key={m} kind={m === minutes ? "primary" : "plain"} aria-pressed={m === minutes} className="!px-1 whitespace-nowrap" onClick={() => setMinutes(m)}>{m} min</Button>))}</div>
+        <p className="text-muted">Choose the reason to start. Phones and the waiting room screen show it.</p>
+        <div className="flex flex-wrap gap-2">{Object.entries(PAUSES).map(([reason, label]) => (
+          <Button key={reason} kind="plain" disabled={busy} onClick={() => send({ action: "pause", minutes, reason })}>{label}</Button>))}</div>
+      </>}
+      <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+        <p><b className="block">{data.open ? "Taking new tokens" : "New tokens are closed"}</b><span className="text-muted">{data.open ? "Close before the end of the day." : "You can still add walk-ins."}</span></p>
+        <Button kind="plain" className="shrink-0" disabled={busy} onClick={() => send({ action: "joining", open: !data.open })}>{data.open ? "Close" : "Open"}</Button>
+      </div>
+    </Card>
+  );
+}
+
+interface Slip { label: string; secret: string; nickname: string; }
+/** A paper token for someone without a phone. Family can scan it to follow the same token. */
+function TokenSlip({ slip, counter, onDone }: { slip: Slip; counter: string; onDone: () => void }) {
+  return (
+    <Card className="slip space-y-2 text-center">
+      <p>{counter}</p>
+      <p className="text-6xl leading-none font-bold">{slip.label}</p>
+      <p className="text-xl break-words">{slip.nickname}</p>
+      <QrCode path={`/t/${slip.secret}`} label={`QR code to follow ${slip.label}`} className="mx-auto w-40" />
+      <p className="leading-snug">Scan to follow this token on any phone.</p>
+      <div className="flex justify-center gap-2 pt-2 print:hidden"><Button onClick={() => window.print()}>Print slip</Button><Button kind="plain" onClick={onDone}>Done</Button></div>
+    </Card>
   );
 }
 
@@ -85,6 +125,7 @@ export default function StaffPage() {
   const { data, error, offline, refresh } = useLive<View>(`/api/counters/${slug}/queue`, 2500);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const [slip, setSlip] = useState<Slip | null>(null);
   const [prioritising, setPrioritising] = useState<string | null>(null);
 
   async function send(...steps: object[]) {
@@ -99,7 +140,14 @@ export default function StaffPage() {
   async function addWalkIn(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    if (await send({ action: "walkin", nickname: new FormData(form).get("nickname") })) form.reset();
+    const nickname = String(new FormData(form).get("nickname"));
+    setBusy(true); setProblem("");
+    try {
+      setSlip({ ...(await api<Omit<Slip, "nickname">>(`/api/counters/${slug}/queue`, { action: "walkin", nickname })), nickname });
+      form.reset();
+    } catch (err) { setProblem((err as Error).message); }
+    await refresh();
+    setBusy(false);
   }
   async function prioritise(e: FormEvent<HTMLFormElement>, tokenId: string) {
     e.preventDefault();
@@ -120,8 +168,8 @@ export default function StaffPage() {
       <h1 className="text-3xl font-semibold sm:text-4xl">{data.name} {data.service && <span className="font-normal text-muted">· {data.service}</span>}</h1>
       {offline && <p role="status" className="rounded-xl bg-lime-soft px-4 py-3 font-semibold">Reconnecting… the queue is safe.</p>}
       <Problem>{problem}</Problem>
-      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
+        <div className="min-w-0 space-y-4">
           <section className="overflow-hidden rounded-3xl bg-ink p-5 text-paper">
             <h2 className="text-lg">At the counter</h2>
             {current ? <>
@@ -177,7 +225,7 @@ export default function StaffPage() {
             ))}</ul>
           </Card>}
         </div>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <form onSubmit={addWalkIn} className="space-y-3">
               <h2 className="text-xl font-bold">Add a walk-in</h2>
@@ -185,6 +233,8 @@ export default function StaffPage() {
               <Button type="submit" className="w-full" disabled={busy}>Give a token</Button>
             </form>
           </Card>
+          {slip && <TokenSlip slip={slip} counter={[data.name, data.service].filter(Boolean).join(" · ")} onDone={() => setSlip(null)} />}
+          <CounterControls data={data} busy={busy} send={send} />
           <Card className="space-y-3 text-center">
             <h2 className="text-xl font-bold">Scan to join</h2>
             <QrCode path={`/c/${slug}`} className="mx-auto w-48 overflow-hidden rounded-2xl" />

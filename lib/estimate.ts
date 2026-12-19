@@ -16,4 +16,8 @@ export function waitMinutes(peopleAhead: number, averageServiceMinutes: number):
 
 export const shouldAlert = (peopleAhead: number) => peopleAhead <= ALERT_AT;
 
+/** "Start walking back" when the wait is about to drop to the time the visitor needs to return. */
+export const GO_BUFFER = 2;
+export const shouldGo = (wait: number, travelMinutes: number) => travelMinutes > 0 && wait <= travelMinutes + GO_BUFFER;
+
 export const tokenLabel = (prefix: string, number: number) => `${prefix}-${String(number).padStart(2, "0")}`;

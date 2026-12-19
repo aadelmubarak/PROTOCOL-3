@@ -18,6 +18,14 @@ const en = {
   notFound: "We could not find this page. Please scan the QR code again.",
   scanToJoin: "Scan to join the queue", noPhone: "No phone? Ask the staff for a token.", startSound: "Turn on voice",
   soundOn: "Voice on", announce: "Token {t}, please come to the counter.", language: "Language", loading: "Loading…",
+  later: "I need more time", laterHint: "The next 2 people will go before you. You stay in the queue.", laterConfirm: "Let the next 2 people go before you?",
+  paused: "Paused for about {n} min", break: "Short break", emergency: "Staff are attending to an emergency", technical: "Technical problem",
+  closed: "New tokens are closed for now. Please ask the staff.",
+  farTitle: "How far away will you wait?", here: "Here", minAway: "{n} min", goIn: "Start back in about {n} min", goNow: "Time to start walking back.",
+  ask: "Ask about my token", askHint: "Speak in English, Hindi or Telugu. Try \"How long do I have to wait?\"", listening: "Listening… tap when done", thinking: "Checking the queue…",
+  readAloud: "Read it to me", askFailed: "We could not hear that. Please try again.", micBlocked: "The microphone is off. You can still use \"Read it to me\".", askPrivacy: "Your recording is sent to Sarvam AI to understand it. We do not keep it.",
+  askToken: "Your token is {t}.", askAhead: "{n} people are ahead of you. The wait is about {m} minutes.", askNow: "Token {t} is being served now.",
+  askLater: "Yes. Tap the button, I need more time, and the next 2 people will go first.", askNobodyBehind: "Nobody is behind you, so your place cannot move back.", askLeave: "To leave the queue, tap the leave button at the bottom.",
 };
 export type Dict = typeof en;
 
@@ -37,6 +45,14 @@ const hi: Dict = {
   notFound: "यह पेज नहीं मिला। कृपया QR कोड फिर से स्कैन करें।",
   scanToJoin: "कतार में शामिल होने के लिए स्कैन करें", noPhone: "फ़ोन नहीं है? स्टाफ़ से टोकन माँगें।", startSound: "आवाज़ चालू करें",
   soundOn: "आवाज़ चालू है", announce: "टोकन {t}, कृपया काउंटर पर आएँ।", language: "भाषा", loading: "लोड हो रहा है…",
+  later: "मुझे थोड़ा और समय चाहिए", laterHint: "अगले 2 लोग आपसे पहले जाएँगे। आप कतार में बने रहेंगे।", laterConfirm: "क्या अगले 2 लोगों को आपसे पहले जाने दें?",
+  paused: "लगभग {n} मिनट के लिए रुका है", break: "छोटा विराम", emergency: "स्टाफ़ एक आपात स्थिति सँभाल रहा है", technical: "तकनीकी समस्या",
+  closed: "अभी नए टोकन बंद हैं। कृपया स्टाफ़ से पूछें।",
+  farTitle: "आप कितनी दूर इंतज़ार करेंगे?", here: "यहीं", minAway: "{n} मिनट", goIn: "लगभग {n} मिनट में वापस चलें", goNow: "अब वापस चलने का समय है।",
+  ask: "मेरे टोकन के बारे में पूछें", askHint: "हिन्दी, अंग्रेज़ी या तेलुगु में बोलें। जैसे \"कितनी देर लगेगी?\"", listening: "सुन रहे हैं… बोलने के बाद दबाएँ", thinking: "कतार देख रहे हैं…",
+  readAloud: "पढ़कर सुनाएँ", askFailed: "आवाज़ समझ नहीं आई। कृपया फिर कोशिश करें।", micBlocked: "माइक बंद है। आप \"पढ़कर सुनाएँ\" का उपयोग कर सकते हैं।", askPrivacy: "समझने के लिए आपकी आवाज़ Sarvam AI को भेजी जाती है। हम उसे नहीं रखते।",
+  askToken: "आपका टोकन {t} है।", askAhead: "आपसे आगे {n} लोग हैं। लगभग {m} मिनट लगेंगे।", askNow: "अभी टोकन {t} की सेवा हो रही है।",
+  askLater: "हाँ। थोड़ा और समय चाहिए वाला बटन दबाएँ, अगले 2 लोग पहले जाएँगे।", askNobodyBehind: "आपके पीछे कोई नहीं है, इसलिए जगह पीछे नहीं हो सकती।", askLeave: "कतार छोड़ने के लिए नीचे वाला बटन दबाएँ।",
 };
 
 const te: Dict = {
@@ -55,14 +71,24 @@ const te: Dict = {
   notFound: "ఈ పేజీ కనబడలేదు. దయచేసి QR కోడ్‌ను మళ్ళీ స్కాన్ చేయండి.",
   scanToJoin: "క్యూలో చేరడానికి స్కాన్ చేయండి", noPhone: "ఫోన్ లేదా? సిబ్బందిని టోకెన్ అడగండి.", startSound: "వాయిస్ ఆన్ చేయండి",
   soundOn: "వాయిస్ ఆన్‌లో ఉంది", announce: "టోకెన్ {t}, దయచేసి కౌంటర్ వద్దకు రండి.", language: "భాష", loading: "లోడ్ అవుతోంది…",
+  later: "నాకు మరికొంత సమయం కావాలి", laterHint: "తర్వాతి 2 మంది మీకంటే ముందు వెళ్తారు. మీరు క్యూలోనే ఉంటారు.", laterConfirm: "తర్వాతి 2 మందిని మీకంటే ముందు వెళ్ళనివ్వాలా?",
+  paused: "సుమారు {n} నిమిషాలు ఆగింది", break: "చిన్న విరామం", emergency: "సిబ్బంది అత్యవసర పరిస్థితిని చూస్తున్నారు", technical: "సాంకేతిక సమస్య",
+  closed: "ప్రస్తుతం కొత్త టోకెన్లు ఇవ్వడం లేదు. దయచేసి సిబ్బందిని అడగండి.",
+  farTitle: "మీరు ఎంత దూరంలో వేచి ఉంటారు?", here: "ఇక్కడే", minAway: "{n} నిమి", goIn: "సుమారు {n} నిమిషాల్లో తిరిగి బయలుదేరండి", goNow: "తిరిగి బయలుదేరే సమయం అయింది.",
+  ask: "నా టోకెన్ గురించి అడగండి", askHint: "తెలుగు, హిందీ లేదా ఇంగ్లీషులో మాట్లాడండి. ఉదాహరణ: \"ఇంకా ఎంత సేపు?\"", listening: "వింటున్నాం… మాట్లాడాక నొక్కండి", thinking: "క్యూ చూస్తున్నాం…",
+  readAloud: "చదివి వినిపించండి", askFailed: "వినిపించలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", micBlocked: "మైక్ ఆఫ్‌లో ఉంది. \"చదివి వినిపించండి\" ఉపయోగించవచ్చు.", askPrivacy: "అర్థం చేసుకోవడానికి మీ రికార్డింగ్ Sarvam AI కి పంపబడుతుంది. మేము దాన్ని ఉంచము.",
+  askToken: "మీ టోకెన్ {t}.", askAhead: "మీ ముందు {n} మంది ఉన్నారు. సుమారు {m} నిమిషాలు పడుతుంది.", askNow: "ఇప్పుడు టోకెన్ {t} సేవలో ఉంది.",
+  askLater: "సరే. నాకు మరికొంత సమయం కావాలి అనే బటన్ నొక్కండి, తర్వాతి 2 మంది ముందు వెళ్తారు.", askNobodyBehind: "మీ వెనుక ఎవరూ లేరు, కాబట్టి మీ స్థానం వెనక్కి వెళ్ళదు.", askLeave: "క్యూ వదలడానికి కింద ఉన్న బటన్ నొక్కండి.",
 };
 
 export const dict: Record<Lang, Dict> = { en, hi, te };
 
+/** "A-08" is said as "A 8". */
+export const spokenToken = (label: string) => label.replace(/-0*/, " ");
+
 /** The sentence spoken for a token: "A-08", "Asha" is said as "A 8, Asha". Symbols and emoji in names are skipped. */
 export function spoken(lang: Lang, label: string, name = "") {
-  const [letter, number] = label.split("-");
   const clean = name.replace(/[^\p{L}\p{M}\p{N}\s.'-]/gu, " ").replace(/\s+/g, " ").trim();
-  const token = `${letter} ${Number(number)}`;
+  const token = spokenToken(label);
   return dict[lang].announce.replace("{t}", () => (/[\p{L}\p{N}]/u.test(clean) ? `${token}, ${clean}` : token));
 }

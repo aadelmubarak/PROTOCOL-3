@@ -9,7 +9,7 @@ export async function sendPushes(jobs: PushJob[]) {
   webpush.setVapidDetails(VAPID_SUBJECT ?? "https://github.com/aadelmubarak/PROTOCOL-3", VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
   const results = await Promise.allSettled(jobs.map((job) => {
     const t = dict[job.lang as Lang] ?? dict.en;
-    const body = job.kind === "called" ? t.yourTurn : t.almostThere;
+    const body = job.kind === "called" ? t.yourTurn : job.kind === "go" ? t.goNow : t.almostThere;
     return webpush.sendNotification(job.subscription as webpush.PushSubscription,
       JSON.stringify({ title: `${job.label} · TokenTap`, body }), { TTL: 600, urgency: "high" });
   }));

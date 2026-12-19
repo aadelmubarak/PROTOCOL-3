@@ -58,6 +58,13 @@ h1, h2 { text-wrap: balance; letter-spacing: -0.02em; }
 .stage-unit { --s: min(1vw, 1.65vh); }
 @media (orientation: portrait) { .stage-unit { --s: min(1.9vw, 1.2vh); } }
 
+/* Printing from the staff console prints only the token slip. */
+@media print {
+  body:has(.slip) * { visibility: hidden; }
+  body:has(.slip) :is(.slip, .slip *) { visibility: visible; }
+  .slip { position: fixed; inset: 0 auto auto 0; width: 72mm; color: #000; background: #fff; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .letter, .layer, .ride { animation: none; }
   .layer > g { transform: none; transition: none; }

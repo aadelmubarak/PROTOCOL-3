@@ -1,0 +1,62 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { answer, understand } from "@/lib/assistant";
+import { memoryDb, type Db } from "@/lib/db";
+import * as q from "@/lib/queue";
+import { createDemo } from "@/lib/setup";
+
+let db: Db;
+let counter: q.Counter;
+let secret: string;
+beforeAll(async () => {
+  db = await memoryDb();
+  counter = (await q.getCounter(db, (await createDemo(db)).slug))!;
+  secret = (await q.join(db, counter, "Judge", "en")).secret; // A-14, 6 ahead, 18 min
+});
+const view = async () => (await q.visitorView(db, secret))!;
+
+describe("questions by voice", () => {
+  it("understands the same question in three languages", () => {
+    const cases: [string, string[]][] = [
+      ["status", ["How long do I have to wait?", "When is my turn", "मुझे कितनी देर इंतज़ार करना होगा?", "कितना समय लगेगा", "ఇంకా ఎంత సేపు వేచి ఉండాలి?", "hello"]],
+      ["later", ["I need more time, I am running late.", "मुझे थोड़ा समय चाहिए।", "मुझे थोड़ा और समय चाहिए", "నాకు మరికొంత సమయం కావాలి."]],
+      ["leave", ["Cancel my token", "मुझे कतार छोड़नी है", "క్యూ వదిలివేయండి"]],
+      ["now", ["Who is being served now?", "अभी किसका नंबर है", "ఇప్పుడు ఎవరు ఉన్నారు"]],
+    ];
+    for (const [intent, lines] of cases) for (const line of lines) expect([line, understand(line)]).toEqual([line, intent]);
+  });
+
+  it("answers from the live queue, and never with another person's name", async () => {
+    const v = await view();
+    expect(answer("en", v, "status")).toBe("Your token is A 14. 6 people are ahead of you. The wait is about 18 minutes.");
+    expect(answer("en", v, "now")).toBe("Token A 8 is being served now.");
+    expect(answer("en", v, "later")).toBe("Nobody is behind you, so your place cannot move back.");
+    for (const l of ["en", "hi", "te"] as const) for (const i of ["status", "now", "later", "leave"] as const) {
+      expect(answer(l, v, i)).not.toMatch(/[{}]|Aadel|undefined/);
+    }
+  });
+
+  it("stops after a fixed number of questions, and needs a real link", async () => {
+    const other = (await q.join(db, counter, "Chatty", "en")).secret;
+    for (let i = 0; i < q.MAX_ASKS; i++) await q.spendAsk(db, other);
+    await expect(q.spendAsk(db, other)).rejects.toThrow("TOO_MANY_ASKS");
+    await expect(q.spendAsk(db, "made-up")).rejects.toThrow("NOT_FOUND");
+  });
+});
+
+describe("time to walk back", () => {
+  it("alerts once when the wait drops to the visitor's travel time", async () => {
+    await q.setTravel(db, secret, 10);
+    await q.savePush(db, secret, { endpoint: "https://example.com" }, "hi");
+    expect(await view()).toMatchObject({ waitMinutes: 18, travel: 10, goNow: false });
+    expect(await q.duePushes(db, counter, null)).toEqual([]);
+    for (let i = 0; i < 2; i++) {
+      const { current } = await q.staffView(db, counter);
+      await db.query("update tokens set called_at = now() - interval '3 minutes' where id = $1", [current!.id]);
+      await q.act(db, counter.id, "serve", current!.id, null, "Admin");
+      await q.act(db, counter.id, "call_next", null, null, "Admin");
+    }
+    expect(await view()).toMatchObject({ ahead: 4, waitMinutes: 12, goNow: true, near: false });
+    expect(await q.duePushes(db, counter, null)).toMatchObject([{ label: "A-14", lang: "hi", kind: "go" }]);
+    expect(await q.duePushes(db, counter, null)).toEqual([]);
+  });
+});

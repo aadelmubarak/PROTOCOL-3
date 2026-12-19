@@ -83,7 +83,7 @@ describe("queue", () => {
 
   it("puts walk-ins in the same queue", async () => {
     await joinMany(1);
-    expect(await q.addWalkIn(db, counter, "Ravi", "Asha")).toBe("A-02");
+    expect((await q.addWalkIn(db, counter, "Ravi", "Asha")).label).toBe("A-02");
     expect((await q.staffView(db, counter)).waiting[1]).toMatchObject({ label: "A-02", source: "walkin" });
   });
 
@@ -115,5 +115,57 @@ describe("queue", () => {
     await joinMany(2);
     await staff("serve", await staff("call_next"));
     expect(await q.dailySummary(db, counter)).toMatchObject({ served: 1, joined: 2, averageWait: 0 });
+  });
+});
+
+describe("extra features", () => {
+  const order = async () => (await q.staffView(db, counter)).waiting.map((t) => t.label);
+  const fresh = async () => (await q.getCounter(db, "clinic"))!;
+
+  it("lets two people go first when a visitor needs more time", async () => {
+    const s = await joinMany(5);
+    await q.visitorLater(db, s[0]);
+    expect(await order()).toEqual(["A-02", "A-03", "A-01", "A-04", "A-05"]);
+    await q.visitorLater(db, s[1]);
+    expect(await order()).toEqual(["A-03", "A-01", "A-02", "A-04", "A-05"]);
+    await q.visitorLater(db, s[3]); // only one person behind
+    expect(await order()).toEqual(["A-03", "A-01", "A-02", "A-05", "A-04"]);
+    expect(await q.visitorView(db, s[3])).toMatchObject({ canWait: false });
+    await expect(q.visitorLater(db, s[3])).rejects.toThrow("NOBODY_BEHIND");
+  });
+
+  it("cannot be used to gain a place, or after being called", async () => {
+    const s = await joinMany(3);
+    const view = await q.staffView(db, counter);
+    await staff("priority", view.waiting[2].id, "Elderly");
+    await q.visitorLater(db, s[2]);
+    expect(await order()).toEqual(["A-01", "A-02", "A-03"]);
+    expect((await q.staffView(db, counter)).waiting[2].priority).toBeNull();
+    await staff("call_next");
+    await expect(q.visitorLater(db, s[0])).rejects.toThrow("INVALID_ACTION");
+  });
+
+  it("shows a pause with its reason, adds it to the wait, and ends it on the next call", async () => {
+    const [, b] = await joinMany(2);
+    const before = (await q.visitorView(db, b))!.waitMinutes;
+    await q.pause(db, counter.id, 10, "emergency", "Asha");
+    expect(await q.visitorView(db, b)).toMatchObject({ pause: { minutes: 10, reason: "emergency" }, waitMinutes: before + 10 });
+    expect((await q.publicView(db, await fresh())).pause).toMatchObject({ reason: "emergency" });
+    expect((await q.staffView(db, counter)).log[0]).toMatchObject({ label: "Counter", action: "pause", reason: "emergency, 10 min" });
+    await staff("call_next");
+    expect((await q.publicView(db, await fresh())).pause).toBeNull();
+    await q.pause(db, counter.id, 10, "break", "Asha");
+    await db.query("update counters set paused_until = now() - interval '1 second'");
+    expect((await q.publicView(db, await fresh())).pause).toBeNull();
+  });
+
+  it("stops QR joins when closed, but staff can still add a walk-in", async () => {
+    await q.setJoining(db, counter.id, false, "Asha");
+    await expect(q.join(db, counter, "Late", "en")).rejects.toThrow("JOIN_CLOSED");
+    const slip = await q.addWalkIn(db, counter, "Ravi", "Asha");
+    expect(slip.label).toBe("A-01"); // the refused join used no number
+    expect(await q.visitorView(db, slip.secret)).toMatchObject({ label: "A-01", nickname: "Ravi" });
+    await q.setJoining(db, counter.id, true, "Asha");
+    expect((await q.join(db, counter, "Now", "en")).label).toBe("A-02");
   });
 });

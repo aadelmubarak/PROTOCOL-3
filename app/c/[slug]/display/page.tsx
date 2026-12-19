@@ -36,9 +36,11 @@ export default function DisplayPage() {
         <Button kind={voice ? "lime" : "ghost"} aria-pressed={voice} onClick={() => { unlockSound(); stopVoice(); last.current = ""; setVoice(!voice); }}>{voice ? dict.en.soundOn : dict.en.startSound}</Button>
       </div>
       {offline && <p role="status" className="text-center text-2xl">{dict.en.reconnecting}</p>}
-      <h2 className="flex flex-wrap justify-center gap-x-[calc(var(--s)*2.5)] px-4 pb-[calc(var(--s)*2)] text-center text-[max(1.2rem,calc(var(--s)*2.9))] leading-tight font-semibold">
+      {data?.pause ? <div role="status" className="mx-auto flex flex-wrap justify-center gap-x-[calc(var(--s)*3)] rounded-3xl bg-clay px-[calc(var(--s)*3)] py-[calc(var(--s)*1)] text-center text-[max(1rem,calc(var(--s)*1.7))] leading-snug text-ink">
+        {ALL.map((l) => <p key={l} lang={l}><b className="block">{dict[l].paused.replace("{n}", String(data.pause!.minutes))}</b>{dict[l][data.pause!.reason]}</p>)}
+      </div> : <h2 className="flex flex-wrap justify-center gap-x-[calc(var(--s)*2.5)] px-4 pb-[calc(var(--s)*2)] text-center text-[max(1.2rem,calc(var(--s)*2.9))] leading-tight font-semibold">
         {ALL.map((l) => <span key={l} lang={l}>{dict[l].nowServing}</span>)}
-      </h2>
+      </h2>}
       <p className="sr-only" role="status">{serving && `${dict.en.nowServing} ${serving}`}</p>
       <div aria-hidden className="flex flex-1 flex-col justify-center">
         {data && <TicketArc serving={serving} next={data.next} recent={data.recent} callCount={data.callCount} />}
@@ -52,8 +54,9 @@ export default function DisplayPage() {
           </ol>
         </div>
         <div className="flex items-center gap-4 rounded-3xl bg-paper p-3 pr-6 text-ink">
+          {data?.open === false ? <div className="py-3 pl-3 text-[max(1rem,calc(var(--s)*1.35))] leading-snug font-semibold">{ALL.map((l) => <p key={l} lang={l}>{dict[l].closed}</p>)}</div> : <>
           <QrCode path={`/c/${slug}`} className="w-[max(6rem,calc(var(--s)*10))] shrink-0 overflow-hidden rounded-2xl" />
-          <div className="text-[max(1rem,calc(var(--s)*1.35))] leading-snug">{ALL.map((l) => <p key={l} lang={l} className="font-semibold">{dict[l].scanToJoin}</p>)}<p className="mt-1 text-muted">{dict.en.noPhone}</p></div>
+          <div className="text-[max(1rem,calc(var(--s)*1.35))] leading-snug">{ALL.map((l) => <p key={l} lang={l} className="font-semibold">{dict[l].scanToJoin}</p>)}<p className="mt-1 text-muted">{dict.en.noPhone}</p></div></>}
         </div>
       </div>
     </main>

@@ -112,11 +112,11 @@ export function prepareVoice(slug: string, label: string) {
   for (const lang of ALL) void fetch(voiceUrl(slug, lang, label)).catch(() => {});
 }
 
-function deviceVoice(lang: Lang, label: string) {
+function deviceVoice(lang: Lang, text: string) {
   if (!("speechSynthesis" in window)) return;
   const voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith(lang));
   if (!voice && lang !== "en") return;
-  const speech = new SpeechSynthesisUtterance(spoken(lang, label));
+  const speech = new SpeechSynthesisUtterance(text);
   speech.lang = SPEECH[lang]; speech.rate = 0.85;
   if (voice) speech.voice = voice;
   return new Promise<void>((done) => { speech.onend = speech.onerror = () => done(); speechSynthesis.speak(speech); });
@@ -138,12 +138,24 @@ export async function announce(slug: string, label: string) {
   for (const [i, lang] of ALL.entries()) {
     const clip = await clips[i];
     if (turn !== latest) return;
-    if (!clip) { await deviceVoice(lang, label); continue; }
+    if (!clip) { await deviceVoice(lang, spoken(lang, label)); continue; }
     const source = context.createBufferSource();
     source.buffer = clip; source.connect(context.destination);
     playing = source;
     await new Promise<void>((done) => { source.onended = () => done(); source.start(); });
   }
+}
+
+/** Plays a spoken answer, or reads it with the device's own voice when there is no recording. */
+export async function playAnswer(base64: string | null, lang: Lang, text: string) {
+  const turn = ++latest;
+  stopVoice();
+  const clip = base64 && audio
+    ? await audio.decodeAudioData(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer).catch(() => null) : null;
+  if (turn !== latest) return;
+  if (!clip || !audio) return void deviceVoice(lang, text);
+  playing = audio.createBufferSource();
+  playing.buffer = clip; playing.connect(audio.destination); playing.start();
 }
 
 export function stopVoice() {

@@ -1,6 +1,6 @@
 "use client";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
-import { LANGS, type Lang } from "@/lib/i18n";
+import { LANGS, type Dict, type Lang } from "@/lib/i18n";
 import { Rise } from "./motion";
 
 const STYLES = {
@@ -63,6 +63,11 @@ export function LangPicker({ lang, onChange, label }: { lang: Lang; onChange: (l
       ))}
     </div>
   );
+}
+
+/** Why the counter has stopped, and for about how long. */
+export function PauseNote({ pause, t }: { pause: { minutes: number; reason: "break" | "emergency" | "technical" }; t: Dict }) {
+  return <p role="status" className="rounded-2xl bg-clay px-4 py-3 leading-snug text-ink"><b className="block text-lg">{t.paused.replace("{n}", String(pause.minutes))}</b>{t[pause.reason]}</p>;
 }
 
 /** A paper panel over the out-of-focus landscape. */

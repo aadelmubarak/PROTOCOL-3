@@ -2,9 +2,10 @@
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { AskToken } from "@/components/ask";
 import { Rise, Rolling, SPRING } from "@/components/motion";
 import { Scene } from "@/components/scene";
-import { Arrow, Button, LangPicker, Logo, Problem, Shell } from "@/components/ui";
+import { Arrow, Button, LangPicker, Logo, PauseNote, Problem, Shell } from "@/components/ui";
 import { api, chime, unlockSound, useLang, useLive, useStored } from "@/lib/client";
 import type { visitorView } from "@/lib/queue";
 
@@ -26,11 +27,13 @@ export default function TokenPage() {
   const { lang, setLang, t } = useLang();
   const { data, error, offline, refresh } = useLive<View>(`/api/tokens/${secret}`);
   const [alerts, setAlerts] = useState<"off" | "on" | "blocked">("off");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const [, setSaved] = useStored(`tokentap:token:${data?.slug ?? ""}`);
   const announced = useRef("");
 
   // Alert once at three ahead, and again each time staff call this token.
-  const stage = !data ? "" : data.status === "called" ? `called-${data.callCount}` : data.near ? "near" : "";
+  const stage = !data ? "" : data.status === "called" ? `called-${data.callCount}` : data.near ? "near" : data.goNow ? "go" : "";
   useEffect(() => {
     if (!stage || announced.current === stage) return;
     announced.current = stage;
@@ -57,11 +60,26 @@ export default function TokenPage() {
     await refresh();
   }
 
+  async function travel(minutes: number) {
+    setBusy(true); setProblem("");
+    await api(`/api/tokens/${secret}`, { action: "travel", minutes }).catch((e: Error) => setProblem(e.message));
+    await refresh();
+    setBusy(false);
+  }
+
+  async function later() {
+    if (!window.confirm(t.laterConfirm)) return;
+    setBusy(true); setProblem("");
+    await api(`/api/tokens/${secret}`, { action: "later" }).catch((e: Error) => setProblem(e.message));
+    await refresh();
+    setBusy(false);
+  }
+
   if (error?.status === 404) return <Shell><Problem>{t.notFound}</Problem></Shell>;
   if (!data) return <Shell><p>{offline ? t.reconnecting : t.loading}</p></Shell>;
 
   const message = data.status === "called" ? t.yourTurn : data.status !== "waiting" ? t[data.status]
-    : data.near ? (data.ahead === 0 ? t.youAreNext : t.almostThere) : "";
+    : data.near ? (data.ahead === 0 ? t.youAreNext : t.almostThere) : data.goNow ? t.goNow : "";
 
   const called = data.status === "called";
   const picker = <LangPicker lang={lang} onChange={setLang} label={t.language} />;
@@ -88,11 +106,19 @@ export default function TokenPage() {
         <p aria-live="assertive" className={message ? `mt-2 rounded-3xl px-5 py-4 text-center text-2xl leading-snug font-semibold ${called ? "text-ink" : "bg-lime"}` : "sr-only"}>{message}</p>
         {!called && <Rise className="mt-2 flex-1 space-y-4 rounded-[2rem] bg-card p-5" delay={0.2}>
           {data.status === "waiting" && <>
+            {data.pause && <PauseNote pause={data.pause} t={t} />}
             <div className="flex items-end justify-between gap-4">
               <p><Rolling value={data.ahead} className="text-7xl leading-[0.85] font-bold" /><span className="block text-lg text-muted">{t.peopleAhead}</span></p>
               <p className="text-right text-3xl leading-tight font-semibold">{t.aboutMin.replace("{n}", String(data.waitMinutes))}</p>
             </div>
             <p className="leading-snug text-muted">{t.estimateNote}</p>
+            <AskToken secret={secret} lang={lang} now={`${data.ahead}:${data.waitMinutes}:${data.serving}`} />
+            {!data.near && <fieldset className="space-y-2" disabled={busy}>
+              <legend className="mb-2 font-semibold">{t.farTitle}</legend>
+              <div className="grid grid-cols-4 gap-2">{[0, 5, 10, 20].map((m) => (
+                <Button key={m} kind={data.travel === m ? "primary" : "plain"} aria-pressed={data.travel === m} className="!px-1 text-base leading-tight" onClick={() => travel(m)}>{m ? t.minAway.replace("{n}", String(m)) : t.here}</Button>))}</div>
+              {data.travel > 0 && !data.goNow && <p role="status" className="rounded-2xl bg-lime-soft px-4 py-3 font-semibold">{t.goIn.replace("{n}", String(Math.max(1, data.waitMinutes - data.travel - 2)))}</p>}
+            </fieldset>}
             {alerts === "off" && <div className="space-y-2">
               <Button className="w-full text-lg" onClick={turnOnAlerts}>{t.turnOnAlerts} <Arrow /></Button>
               <p className="text-center text-muted">{t.alertAt}</p>
@@ -102,6 +128,11 @@ export default function TokenPage() {
           </>}
           {!finished && <p className="flex items-center justify-between text-lg">{t.nowServing} <Rolling value={data.serving ?? t.nobody} className="text-2xl font-bold" /></p>}
           {(data.status === "waiting" || data.status === "skipped") && <>
+            {data.canWait && <div className="space-y-2">
+              <Button kind="plain" className="w-full" disabled={busy} onClick={later}>{t.later}</Button>
+              <p className="text-center leading-snug text-muted">{t.laterHint}</p>
+            </div>}
+            <Problem>{problem}</Problem>
             <p className="leading-snug text-muted">{t.keepLink}</p>
             <Button kind="danger" className="w-full" onClick={leave}>{t.leave}</Button>
           </>}
