@@ -20,6 +20,7 @@ export default function Home() {
   const [stored, setStored] = useStored("tokentap:demo");
   const [open, setOpen] = useState(false);
   const demo = open && stored ? (JSON.parse(stored) as Demo) : null;
+  const [showPasscode, setShowPasscode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -30,6 +31,7 @@ export default function Home() {
     try {
       const made = await api<Omit<Demo, "startedAt">>("/api/demo", {});
       setStored(JSON.stringify({ ...made, startedAt: Date.now() }));
+      setShowPasscode(false);
       setOpen(true);
     }
     catch (e) { setError((e as Error).message); }
@@ -69,7 +71,11 @@ export default function Home() {
                 </motion.li>
               ))}
             </ol>
-            <p className="mt-6 text-muted">You are logged in as staff here. On another device use name <b className="text-ink">{demo.name}</b>, passcode <b className="text-ink">{demo.passcode}</b>.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-muted">
+              <p className="max-w-xl"><b className="text-ink">Sample clinic only.</b> You are already logged in as staff. To try it on another device, use the name <b className="text-ink">{demo.name}</b> and this clinic&apos;s temporary passcode. Real counters never show their passcode.</p>
+              <Button kind="plain" aria-expanded={showPasscode} onClick={() => setShowPasscode(!showPasscode)}>{showPasscode ? "Hide passcode" : "Show passcode"}</Button>
+              {showPasscode && <b role="status" className="text-xl tracking-wider text-ink">{demo.passcode}</b>}
+            </div>
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               <Button kind="plain" disabled={busy} onClick={() => startDemo(true)}>{busy ? "Opening a new clinic…" : "Start again with a new clinic"}</Button>
               <p className="text-muted">A new clinic has its own queue. Close the old tabs first.</p>

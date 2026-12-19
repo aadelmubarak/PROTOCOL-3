@@ -86,6 +86,7 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 - Each token has a random private link. Only its hash is stored. Visitors see their own token and public queue numbers, never other people's names on a screen.
 - The waiting room voice says the nickname with the token. The join page says so first, and any nickname works. Clips are kept for one day, and nobody can fetch a name's clip before that person is called.
 - Voice questions and spoken names are sent to Sarvam AI to be understood, and the page says so. TokenTap does not store the recording. Each token gets 30 questions, and each counter 60 spoken names in 10 minutes, which limits cost and misuse. Digits are removed from spoken names, so a phone number is never saved.
+- The demo makes a separate sample clinic each time, with its own random passcode. Only the person who started it can show that passcode, and it opens nothing else. Real counters never show theirs.
 - Passcodes are hashed with scrypt, logins lock for 5 minutes after 5 wrong tries, and the server checks the role and the counter on every staff request.
 - Only staff decide priority, and the reason is always required and logged.
 
