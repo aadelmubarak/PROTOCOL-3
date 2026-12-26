@@ -5,7 +5,8 @@ import { spendAsk, visitorView } from "@/lib/queue";
 import { listen, say } from "@/lib/voice";
 
 /**
- * "Ask about my token": a short recording in, a spoken answer out, in the language that was spoken.
+ * "Ask about my token": a short recording in, a spoken answer out. "only" means the visitor
+ * picked a language, so the answer stays in it; otherwise it follows the language that was spoken.
  * With no recording it simply reads the visitor's status aloud. Recordings are never stored.
  */
 export const POST = (req: Request, ctx: { params: Promise<{ secret: string }> }) => handle(async () => {
@@ -16,7 +17,7 @@ export const POST = (req: Request, ctx: { params: Promise<{ secret: string }> })
   await spendAsk(database, secret); // also proves the private link is real, before any paid call
   const heard = recording.byteLength ? await listen(recording, req.headers.get("content-type") ?? "") : null;
   if (recording.byteLength && !heard) return { heard: null };
-  const lang = heard?.lang ?? chosen;
+  const lang = new URL(req.url).searchParams.has("only") ? chosen : heard?.lang ?? chosen;
   const intent = heard ? understand(heard.words) : "status";
   const view = await visitorView(database, secret);
   if (!view) throw new Error("NOT_FOUND");

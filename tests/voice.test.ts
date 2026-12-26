@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { memoryDb, type Db } from "@/lib/db";
-import { spoken } from "@/lib/i18n";
+import { dict, errorText, LANGS, spoken, type Lang } from "@/lib/i18n";
 import { createDemo } from "@/lib/setup";
 import { getCounter, nameToCall, publicView } from "@/lib/queue";
 import { speech } from "@/lib/voice";
@@ -48,4 +48,12 @@ it("deletes clips after a day, because they contain a name", async () => {
   vi.stubGlobal("fetch", async () => Response.json({ audios: ["c291bmQ="] }));
   await speech(db, "en", "A-10", "Ravi");
   expect(await db.query("select id from voice_clips where id = 'old'")).toHaveLength(0);
+});
+
+it("explains every known error in the chosen language only", () => {
+  const codes = ["JOIN_CLOSED", "NOT_FOUND", "NOBODY_BEHIND", "TOO_LONG", "TOO_MANY_JOINS", "TOO_MANY_NAMES", "TOO_MANY_ASKS", "SOMETHING_NEW", ""];
+  for (const l of Object.keys(LANGS) as Lang[]) for (const code of codes) {
+    expect(errorText(dict[l], code).length).toBeGreaterThan(10);
+    if (l !== "en") expect(errorText(dict[l], code)).not.toBe(errorText(dict.en, code));
+  }
 });

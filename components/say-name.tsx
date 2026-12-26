@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button, MicIcon, Problem } from "@/components/ui";
-import { ApiError, playAnswer, postRecording, useRecorder } from "@/lib/client";
+import { ApiError, playAnswer, postRecording, problemText, useRecorder } from "@/lib/client";
 import { dict, type Lang } from "@/lib/i18n";
 
 interface Heard { name: string | null; lang: Lang; text: string; audio: string | null; }
@@ -18,7 +18,7 @@ export function SayName({ slug, lang, onName }: { slug: string; lang: Lang; onNa
       const data = await postRecording<Heard>(`/api/counters/${slug}/name?lang=${lang}`, recording);
       if (!data.name) setProblem(t.askFailed);
       else { onName(data.name); setHeard(data.text); void playAnswer(data.audio, data.lang, data.text); }
-    } catch (e) { setProblem(e instanceof ApiError ? e.message : t.askFailed); }
+    } catch (e) { setProblem(e instanceof ApiError ? problemText(t, e) : t.askFailed); }
     setThinking(false);
   });
 

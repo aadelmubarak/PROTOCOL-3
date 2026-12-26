@@ -6,7 +6,8 @@ import { AskToken } from "@/components/ask";
 import { Rise, Rolling, SPRING } from "@/components/motion";
 import { Scene } from "@/components/scene";
 import { Arrow, Button, LangPicker, Logo, PauseNote, Problem, Shell } from "@/components/ui";
-import { api, chime, unlockSound, useLang, useLive, useStored } from "@/lib/client";
+import { api, chime, problemText, unlockSound, useLang, useLive, useStored } from "@/lib/client";
+import type { Lang } from "@/lib/i18n";
 import type { visitorView } from "@/lib/queue";
 
 type View = NonNullable<Awaited<ReturnType<typeof visitorView>>>;
@@ -24,11 +25,11 @@ async function subscribe(secret: string, lang: string) {
 
 export default function TokenPage() {
   const { secret } = useParams<{ secret: string }>();
-  const { lang, setLang, t } = useLang();
+  const { lang, setLang, t, chosen } = useLang();
   const { data, error, offline, refresh } = useLive<View>(`/api/tokens/${secret}`);
   const [alerts, setAlerts] = useState<"off" | "on" | "blocked">("off");
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState<unknown>(null);
   const [, setSaved] = useStored(`tokentap:token:${data?.slug ?? ""}`);
   const announced = useRef("");
 
@@ -54,6 +55,13 @@ export default function TokenPage() {
     } catch { setAlerts("blocked"); }
   }
 
+  /** Alerts that are already on switch language too. */
+  function changeLang(next: Lang) {
+    setLang(next);
+    void navigator.serviceWorker?.getRegistration().then((r) => r?.pushManager.getSubscription())
+      .then((on) => (on ? subscribe(secret, next) : undefined)).catch(() => {});
+  }
+
   async function leave() {
     if (!window.confirm(t.leaveConfirm)) return;
     await api(`/api/tokens/${secret}`, { action: "leave" }).catch(() => {});
@@ -61,16 +69,16 @@ export default function TokenPage() {
   }
 
   async function travel(minutes: number) {
-    setBusy(true); setProblem("");
-    await api(`/api/tokens/${secret}`, { action: "travel", minutes }).catch((e: Error) => setProblem(e.message));
+    setBusy(true); setProblem(null);
+    await api(`/api/tokens/${secret}`, { action: "travel", minutes }).catch(setProblem);
     await refresh();
     setBusy(false);
   }
 
   async function later() {
     if (!window.confirm(t.laterConfirm)) return;
-    setBusy(true); setProblem("");
-    await api(`/api/tokens/${secret}`, { action: "later" }).catch((e: Error) => setProblem(e.message));
+    setBusy(true); setProblem(null);
+    await api(`/api/tokens/${secret}`, { action: "later" }).catch(setProblem);
     await refresh();
     setBusy(false);
   }
@@ -82,7 +90,7 @@ export default function TokenPage() {
     : data.near ? (data.ahead === 0 ? t.youAreNext : t.almostThere) : data.goNow ? t.goNow : "";
 
   const called = data.status === "called";
-  const picker = <LangPicker lang={lang} onChange={setLang} label={t.language} />;
+  const picker = <LangPicker lang={lang} onChange={changeLang} label={t.language} />;
 
   return (
     <div className="meadow flex flex-1 justify-center">
@@ -112,7 +120,7 @@ export default function TokenPage() {
               <p className="text-right text-3xl leading-tight font-semibold">{t.aboutMin.replace("{n}", String(data.waitMinutes))}</p>
             </div>
             <p className="leading-snug text-muted">{t.estimateNote}</p>
-            <AskToken secret={secret} lang={lang} now={`${data.ahead}:${data.waitMinutes}:${data.serving}`} />
+            <AskToken key={lang} secret={secret} lang={lang} chosen={chosen} now={`${data.ahead}:${data.waitMinutes}:${data.serving}`} />
             {!data.near && <fieldset className="space-y-2" disabled={busy}>
               <legend className="mb-2 font-semibold">{t.farTitle}</legend>
               <div className="grid grid-cols-4 gap-2">{[0, 5, 10, 20].map((m) => (
@@ -132,7 +140,7 @@ export default function TokenPage() {
               <Button kind="plain" className="w-full" disabled={busy} onClick={later}>{t.later}</Button>
               <p className="text-center leading-snug text-muted">{t.laterHint}</p>
             </div>}
-            <Problem>{problem}</Problem>
+            <Problem>{problemText(t, problem)}</Problem>
             <p className="leading-snug text-muted">{t.keepLink}</p>
             <Button kind="danger" className="w-full" onClick={leave}>{t.leave}</Button>
           </>}

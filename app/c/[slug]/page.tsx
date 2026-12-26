@@ -5,7 +5,7 @@ import { Reveal, Rise, Rolling } from "@/components/motion";
 import { SayName } from "@/components/say-name";
 import { Scene } from "@/components/scene";
 import { Arrow, Button, Field, LangPicker, Logo, PauseNote, Problem } from "@/components/ui";
-import { api, useLang, useLive, useStored } from "@/lib/client";
+import { api, problemText, useLang, useLive, useStored } from "@/lib/client";
 import type { publicView } from "@/lib/queue";
 
 export default function JoinPage() {
@@ -16,16 +16,16 @@ export default function JoinPage() {
   const [saved, setSaved] = useStored(`tokentap:token:${slug}`);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
 
   async function join(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true); setError("");
+    setBusy(true); setError(null);
     try {
       const { secret } = await api<{ secret: string }>(`/api/counters/${slug}/join`, { nickname: name, lang });
       setSaved(secret);
       router.push(`/t/${secret}`);
-    } catch (err) { setError((err as Error).message); setBusy(false); }
+    } catch (err) { setError(err); setBusy(false); }
   }
 
   return (
@@ -54,8 +54,8 @@ export default function JoinPage() {
             ) : !data.open ? <p role="status" className="text-xl font-semibold">{t.closed}</p> : (
               <form onSubmit={join} className="space-y-4">
                 <Field name="nickname" label={t.nickname} hint={t.nicknameHint} required maxLength={30} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
-                <SayName slug={slug} lang={lang} onName={setName} />
-                <Problem>{error}</Problem>
+                <SayName key={lang} slug={slug} lang={lang} onName={setName} />
+                <Problem>{problemText(t, error)}</Problem>
                 <Button type="submit" className="w-full text-lg" disabled={busy}>{t.getToken} <Arrow /></Button>
               </form>
             )}

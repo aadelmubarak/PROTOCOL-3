@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { Button, MicIcon, Problem } from "@/components/ui";
-import { ApiError, playAnswer, postRecording, stopVoice, unlockSound, useRecorder } from "@/lib/client";
+import { ApiError, playAnswer, postRecording, problemText, stopVoice, unlockSound, useRecorder } from "@/lib/client";
 import { dict, type Lang } from "@/lib/i18n";
 
 interface Reply { at?: string; heard: string | null; lang: Lang; text: string; audio: string | null; }
 
 /** `now` describes the queue, so an answer disappears once it is out of date.
  * Ask a question aloud and hear the answer, for people who find speaking easier than reading. */
-export function AskToken({ secret, lang, now }: { secret: string; lang: Lang; now: string }) {
+export function AskToken({ secret, lang, chosen, now }: { secret: string; lang: Lang; chosen: boolean; now: string }) {
   const t = dict[lang];
   const [thinking, setThinking] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
@@ -18,10 +18,10 @@ export function AskToken({ secret, lang, now }: { secret: string; lang: Lang; no
   async function send(recording: Blob | null) {
     setThinking(true);
     try {
-      const data = await postRecording<Reply>(`/api/tokens/${secret}/ask?lang=${lang}`, recording);
+      const data = await postRecording<Reply>(`/api/tokens/${secret}/ask?lang=${lang}${chosen ? "&only=1" : ""}`, recording);
       if (data.heard === null) setProblem(t.askFailed);
       else { setReply({ ...data, at: now }); void playAnswer(data.audio, data.lang, data.text); }
-    } catch (e) { setProblem(e instanceof ApiError ? e.message : t.askFailed); }
+    } catch (e) { setProblem(e instanceof ApiError ? problemText(t, e) : t.askFailed); }
     setThinking(false);
   }
 

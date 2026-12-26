@@ -27,6 +27,7 @@ const en = {
   readAloud: "Read it to me", askFailed: "We could not hear that. Please try again.", micBlocked: "The microphone is off. You can still use \"Read it to me\".", askPrivacy: "Your recording is sent to Sarvam AI to understand it. We do not keep it.",
   askToken: "Your token is {t}.", askAhead: "{n} people are ahead of you. The wait is about {m} minutes.", askNow: "Token {t} is being served now.",
   askLater: "Yes. Tap the button, I need more time, and the next 2 people will go first.", askNobodyBehind: "Nobody is behind you, so your place cannot move back.", askLeave: "To leave the queue, tap the leave button at the bottom.",
+  errAgain: "Something went wrong. Please try again.", errBusy: "It is very busy right now. Please try again in a few minutes or ask the staff.", errAsks: "You have used all the voice questions for this token. This page still updates by itself.",
 };
 export type Dict = typeof en;
 
@@ -55,6 +56,7 @@ const hi: Dict = {
   readAloud: "पढ़कर सुनाएँ", askFailed: "आवाज़ समझ नहीं आई। कृपया फिर कोशिश करें।", micBlocked: "माइक बंद है। आप \"पढ़कर सुनाएँ\" का उपयोग कर सकते हैं।", askPrivacy: "समझने के लिए आपकी आवाज़ Sarvam AI को भेजी जाती है। हम उसे नहीं रखते।",
   askToken: "आपका टोकन {t} है।", askAhead: "आपसे आगे {n} लोग हैं। लगभग {m} मिनट लगेंगे।", askNow: "अभी टोकन {t} की सेवा हो रही है।",
   askLater: "हाँ। थोड़ा और समय चाहिए वाला बटन दबाएँ, अगले 2 लोग पहले जाएँगे।", askNobodyBehind: "आपके पीछे कोई नहीं है, इसलिए जगह पीछे नहीं हो सकती।", askLeave: "कतार छोड़ने के लिए नीचे वाला बटन दबाएँ।",
+  errAgain: "कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।", errBusy: "अभी बहुत भीड़ है। कृपया कुछ मिनट बाद फिर कोशिश करें या स्टाफ़ से पूछें।", errAsks: "इस टोकन के सभी सवाल पूरे हो गए हैं। यह पेज अपने आप अपडेट होता रहेगा।",
 };
 
 const te: Dict = {
@@ -82,6 +84,7 @@ const te: Dict = {
   readAloud: "చదివి వినిపించండి", askFailed: "వినిపించలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", micBlocked: "మైక్ ఆఫ్‌లో ఉంది. \"చదివి వినిపించండి\" ఉపయోగించవచ్చు.", askPrivacy: "అర్థం చేసుకోవడానికి మీ రికార్డింగ్ Sarvam AI కి పంపబడుతుంది. మేము దాన్ని ఉంచము.",
   askToken: "మీ టోకెన్ {t}.", askAhead: "మీ ముందు {n} మంది ఉన్నారు. సుమారు {m} నిమిషాలు పడుతుంది.", askNow: "ఇప్పుడు టోకెన్ {t} సేవలో ఉంది.",
   askLater: "సరే. నాకు మరికొంత సమయం కావాలి అనే బటన్ నొక్కండి, తర్వాతి 2 మంది ముందు వెళ్తారు.", askNobodyBehind: "మీ వెనుక ఎవరూ లేరు, కాబట్టి మీ స్థానం వెనక్కి వెళ్ళదు.", askLeave: "క్యూ వదలడానికి కింద ఉన్న బటన్ నొక్కండి.",
+  errAgain: "ఏదో పొరపాటు జరిగింది. దయచేసి మళ్ళీ ప్రయత్నించండి.", errBusy: "ఇప్పుడు చాలా రద్దీగా ఉంది. కొన్ని నిమిషాల తర్వాత ప్రయత్నించండి లేదా సిబ్బందిని అడగండి.", errAsks: "ఈ టోకెన్‌కు ప్రశ్నలన్నీ అయిపోయాయి. ఈ పేజీ దానంతట అదే అప్‌డేట్ అవుతూ ఉంటుంది.",
 };
 
 const ta: Dict = {
@@ -109,6 +112,7 @@ const ta: Dict = {
   readAloud: "படித்துக் காட்டு", askFailed: "சரியாகக் கேட்கவில்லை. மீண்டும் முயற்சி செய்யுங்கள்.", micBlocked: "மைக் முடக்கப்பட்டுள்ளது. \"படித்துக் காட்டு\" பட்டனைப் பயன்படுத்தலாம்.", askPrivacy: "புரிந்துகொள்ள உங்கள் குரல் பதிவு Sarvam AI-க்கு அனுப்பப்படுகிறது. நாங்கள் அதை வைத்திருப்பதில்லை.",
   askToken: "உங்கள் டோக்கன் {t}.", askAhead: "உங்களுக்கு முன்னால் {n} பேர் இருக்கிறார்கள். சுமார் {m} நிமிடம் ஆகும்.", askNow: "இப்போது டோக்கன் {t} சேவையில் உள்ளது.",
   askLater: "சரி. எனக்கு இன்னும் நேரம் வேண்டும் என்ற பட்டனைத் தட்டுங்கள், அடுத்த 2 பேர் முதலில் செல்வார்கள்.", askNobodyBehind: "உங்களுக்குப் பின்னால் யாரும் இல்லை, அதனால் உங்கள் இடத்தைப் பின்னால் மாற்ற முடியாது.", askLeave: "வரிசையிலிருந்து வெளியேற, கீழே உள்ள பட்டனைத் தட்டுங்கள்.",
+  errAgain: "ஏதோ தவறு நடந்துவிட்டது. மீண்டும் முயற்சி செய்யுங்கள்.", errBusy: "இப்போது கூட்டம் அதிகமாக உள்ளது. சில நிமிடங்களில் மீண்டும் முயற்சி செய்யுங்கள் அல்லது ஊழியர்களிடம் கேளுங்கள்.", errAsks: "இந்த டோக்கனுக்கான கேள்விகள் முடிந்துவிட்டன. இந்தப் பக்கம் தானாகவே புதுப்பிக்கப்படும்.",
 };
 
 const ml: Dict = {
@@ -136,6 +140,7 @@ const ml: Dict = {
   readAloud: "വായിച്ചു കേൾപ്പിക്കുക", askFailed: "വ്യക്തമായി കേട്ടില്ല. ദയവായി വീണ്ടും ശ്രമിക്കൂ.", micBlocked: "മൈക്ക് ഓഫാണ്. \"വായിച്ചു കേൾപ്പിക്കുക\" ഉപയോഗിക്കാം.", askPrivacy: "മനസ്സിലാക്കാനായി നിങ്ങളുടെ റെക്കോർഡിംഗ് Sarvam AI-ലേക്ക് അയയ്ക്കുന്നു. ഞങ്ങൾ അത് സൂക്ഷിക്കുന്നില്ല.",
   askToken: "നിങ്ങളുടെ ടോക്കൺ {t}.", askAhead: "നിങ്ങൾക്ക് മുന്നിൽ {n} പേരുണ്ട്. ഏകദേശം {m} മിനിറ്റ് എടുക്കും.", askNow: "ഇപ്പോൾ ടോക്കൺ {t} സേവനത്തിലാണ്.",
   askLater: "ശരി. എനിക്ക് കുറച്ചുകൂടി സമയം വേണം എന്ന ബട്ടൺ തൊടുക, അടുത്ത 2 പേർ ആദ്യം പോകും.", askNobodyBehind: "നിങ്ങൾക്ക് പിന്നിൽ ആരുമില്ല, അതിനാൽ നിങ്ങളുടെ സ്ഥാനം പിന്നിലേക്ക് മാറ്റാനാവില്ല.", askLeave: "ക്യൂവിൽ നിന്ന് പുറത്തുപോകാൻ താഴെയുള്ള ബട്ടൺ തൊടുക.",
+  errAgain: "എന്തോ പിശക് സംഭവിച്ചു. ദയവായി വീണ്ടും ശ്രമിക്കൂ.", errBusy: "ഇപ്പോൾ നല്ല തിരക്കാണ്. കുറച്ച് മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുകയോ ജീവനക്കാരോട് ചോദിക്കുകയോ ചെയ്യൂ.", errAsks: "ഈ ടോക്കണിനുള്ള ചോദ്യങ്ങൾ കഴിഞ്ഞു. ഈ പേജ് തനിയെ പുതുക്കിക്കൊണ്ടിരിക്കും.",
 };
 
 export const dict: Record<Lang, Dict> = { en, hi, te, ta, ml };
@@ -148,4 +153,13 @@ export function spoken(lang: Lang, label: string, name = "") {
   const clean = name.replace(/[^\p{L}\p{M}\p{N}\s.'-]/gu, " ").replace(/\s+/g, " ").trim();
   const token = spokenToken(label);
   return dict[lang].announce.replace("{t}", () => (/[\p{L}\p{N}]/u.test(clean) ? `${token}, ${clean}` : token));
+}
+
+/** A known server error, in the visitor's language. */
+export function errorText(t: Dict, code = ""): string {
+  const known: Record<string, string> = {
+    JOIN_CLOSED: t.closed, NOT_FOUND: t.notFound, NOBODY_BEHIND: t.askNobodyBehind, TOO_LONG: t.askFailed,
+    TOO_MANY_JOINS: t.errBusy, TOO_MANY_NAMES: t.errBusy, TOO_MANY_ASKS: t.errAsks,
+  };
+  return known[code] ?? t.errAgain;
 }

@@ -19,13 +19,13 @@ TokenTap replaces paper tokens at clinics, hospitals, ration shops and college o
 
 ## What is new here
 
-- **Ask your token.** Tap once and ask "How long do I have to wait?" in English, Hindi, Telugu, Tamil or Malayalam. TokenTap detects the language and speaks the answer in it. The answer is built only from the live queue, so it cannot make anything up. **Read it to me** does the same without speaking. This is for people who find talking easier than reading.
+- **Ask your token.** Tap once and ask "How long do I have to wait?" in English, Hindi, Telugu, Tamil or Malayalam. TokenTap answers in the language chosen on the page. If none was chosen, it detects the language that was spoken. The answer is built only from the live queue, so it cannot make anything up. **Read it to me** does the same without speaking. This is for people who find talking easier than reading.
 - **Say my name.** People who cannot type can speak their name to join. It is written in English letters so staff can read it, and spoken back so the visitor can check it.
 - **Walk-back alert.** Say you are 5, 10 or 20 minutes away. The phone tells you when to start back, using the live wait, not just when three people are left.
 - **I need more time.** Running late? Let the next two people go first and keep your token, instead of being skipped.
 - **Honest pauses.** Staff pause for a break, an emergency or a technical problem. Every phone and the waiting room screen show why and for how long, and waits include the pause.
 - **Walk-in slip with a QR code.** Someone without a phone gets a printed token. A relative can scan it and follow the same place in the queue.
-- **Spoken calls with names.** The waiting room screen says each token and name in five languages, using Sarvam AI voices.
+- **Spoken calls with names.** The waiting room screen says each token and name in the language chosen on that screen, using Sarvam AI voices.
 
 ## Design
 
