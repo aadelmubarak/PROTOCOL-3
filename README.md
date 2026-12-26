@@ -97,7 +97,6 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 - The demo makes a separate sample clinic each time, with its own random passcode. Only the person who started it can show that passcode, and it opens nothing else. Real counters never show theirs.
 - Passcodes are hashed with scrypt, logins lock for 5 minutes after 5 wrong tries, and the server checks the role and the counter on every staff request.
 - Only staff decide priority, and the reason is always required and logged.
-
 - Calls for help and written priority reasons are never in the public record. It says that priority was given, not why.
 
 ## Limits
