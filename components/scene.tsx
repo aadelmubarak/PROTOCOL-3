@@ -147,7 +147,7 @@ export function Scene({ ahead, label, view = "0 0 1600 1000", className = "" }: 
             ))}
             <Walker key="you" at={onPath((shown && shown + 0.6) / (MAX + 0.6))}>
               <Person i={0} color="#f0701f" />
-              <path d="M-8-122h16l-8 11z" fill="#c8f135" /><rect x="-46" y="-164" width="92" height="43" rx="21" fill="#c8f135" />
+              <path d="M-8-122h16l-8 11z" fill="#c8f135" /><rect x={label.length > 5 ? -66 : -46} y="-164" width={label.length > 5 ? 132 : 92} height="43" rx="21" fill="#c8f135" />
               <text y="-133" textAnchor="middle" fontSize="30" fontWeight="700" fill="#14201a">{label}</text>
             </Walker>
           </AnimatePresence>

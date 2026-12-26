@@ -58,10 +58,10 @@ export function Problem({ children }: { children: ReactNode }) {
 
 export function LangPicker({ lang, onChange, label }: { lang: Lang; onChange: (l: Lang) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-full bg-teal/85 p-1 ring-1 ring-white/20 backdrop-blur-md">
+    <div role="group" aria-label={label} className="flex w-full justify-between rounded-full bg-teal/85 p-1 ring-1 ring-white/20 backdrop-blur-md">
       {(Object.keys(LANGS) as Lang[]).map((l) => (
         <button key={l} type="button" lang={l} aria-pressed={l === lang} onClick={() => onChange(l)}
-          className={`min-h-11 cursor-pointer rounded-full px-3 text-[0.95rem] font-semibold transition duration-200 ${l === lang ? "bg-lime text-ink" : "text-white hover:bg-white/15"}`}>
+          className={`min-h-11 grow cursor-pointer rounded-full px-1.5 text-[0.9rem] sm:text-base font-semibold transition duration-200 ${l === lang ? "bg-lime text-ink" : "text-white hover:bg-white/15"}`}>
           {LANGS[l]}
         </button>
       ))}

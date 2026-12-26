@@ -9,7 +9,7 @@ export function Motion({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user" transition={SPRING}>{children}</MotionConfig>;
 }
 
-/** Headline that arrives letter by letter. Hindi and Telugu go word by word, so letters stay joined. */
+/** Headline that arrives letter by letter. Indian scripts go word by word, so letters stay joined. */
 export function Reveal({ text, delay = 0 }: { text: string; delay?: number }) {
   const latin = /^[\u0000-\u024f\u2000-\u206f]*$/.test(text);
   const parts = text.split(" ").map((word) => (latin ? [...word] : [word]));

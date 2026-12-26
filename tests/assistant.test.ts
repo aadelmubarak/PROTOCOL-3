@@ -15,12 +15,12 @@ beforeAll(async () => {
 const view = async () => (await q.visitorView(db, secret))!;
 
 describe("questions by voice", () => {
-  it("understands the same question in three languages", () => {
+  it("understands the same question in five languages", () => {
     const cases: [string, string[]][] = [
-      ["status", ["How long do I have to wait?", "When is my turn", "मुझे कितनी देर इंतज़ार करना होगा?", "कितना समय लगेगा", "ఇంకా ఎంత సేపు వేచి ఉండాలి?", "hello"]],
-      ["later", ["I need more time, I am running late.", "मुझे थोड़ा समय चाहिए।", "मुझे थोड़ा और समय चाहिए", "నాకు మరికొంత సమయం కావాలి."]],
-      ["leave", ["Cancel my token", "मुझे कतार छोड़नी है", "క్యూ వదిలివేయండి"]],
-      ["now", ["Who is being served now?", "अभी किसका नंबर है", "ఇప్పుడు ఎవరు ఉన్నారు"]],
+      ["status", ["How long do I have to wait?", "When is my turn", "मुझे कितनी देर इंतज़ार करना होगा?", "कितना समय लगेगा", "ఇంకా ఎంత సేపు వేచి ఉండాలి?", "இன்னும் எவ்வளவு நேரம் ஆகும்?", "என் முறை எப்போது வரும்?", "ഇനി എത്ര സമയമെടുക്കും?", "എന്റെ ഊഴം എപ്പോഴാണ്?", "hello"]],
+      ["later", ["I need more time, I am running late.", "मुझे थोड़ा समय चाहिए।", "मुझे थोड़ा और समय चाहिए", "నాకు మరికొంత సమయం కావాలి.", "எனக்கு இன்னும் கொஞ்சம் நேரம் வேண்டும்", "എനിക്ക് കുറച്ചുകൂടി സമയം വേണം"]],
+      ["leave", ["Cancel my token", "मुझे कतार छोड़नी है", "క్యూ వదిలివేయండి", "என் டோக்கனை ரத்து செய்", "വരിയിൽ നിന്ന് പുറത്തുപോകണം"]],
+      ["now", ["Who is being served now?", "अभी किसका नंबर है", "ఇప్పుడు ఎవరు ఉన్నారు", "இப்போது யார் உள்ளே இருக்கிறார்கள்?", "ഇപ്പോൾ ആരെയാണ് വിളിച്ചത്?"]],
     ];
     for (const [intent, lines] of cases) for (const line of lines) expect([line, understand(line)]).toEqual([line, intent]);
   });
@@ -30,7 +30,7 @@ describe("questions by voice", () => {
     expect(answer("en", v, "status")).toBe("Your token is A 14. 6 people are ahead of you. The wait is about 18 minutes.");
     expect(answer("en", v, "now")).toBe("Token A 8 is being served now.");
     expect(answer("en", v, "later")).toBe("Nobody is behind you, so your place cannot move back.");
-    for (const l of ["en", "hi", "te"] as const) for (const i of ["status", "now", "later", "leave"] as const) {
+    for (const l of ["en", "hi", "te", "ta", "ml"] as const) for (const i of ["status", "now", "later", "leave"] as const) {
       expect(answer(l, v, i)).not.toMatch(/[{}]|Aadel|undefined/);
     }
   });
@@ -46,7 +46,7 @@ describe("questions by voice", () => {
 describe("names by voice", () => {
   it("keeps only the name", () => {
     const cases = { "My name is Adel Mubarak,": "Adel Mubarak", "Deepshika,": "Deepshika", "Mera naam Ravi Kumar hai.": "Ravi Kumar", "Sunita.": "Sunita",
-      "Naa peru Lakshmi.": "Lakshmi", "Venkatesh": "Venkatesh", "Hello, I am Naomi": "Naomi", "Ravi 98765 43210": "Ravi", "12345": "", "...": "" };
+      "Naa peru Lakshmi.": "Lakshmi", "Venkatesh": "Venkatesh", "En peyar Priya.": "Priya", "Vanakkam, naan Karthik": "Karthik", "Ente peru Anjali aanu": "Anjali", "Njan Arjun": "Arjun", "Ennoda peru Selvi.": "Selvi", "And pair Karthik": "Karthik", "Namaskaaram, ente peru Fatima.": "Fatima", "Ente per Arjun ennaanu.": "Arjun", "Njan Lakshmiyaanu": "Lakshmi", "Andrew": "Andrew", "Enrique": "Enrique", "Naandhini": "Naandhini", "Hello, I am Naomi": "Naomi", "Ravi 98765 43210": "Ravi", "12345": "", "...": "" };
     for (const [words, name] of Object.entries(cases)) expect([words, spokenName(words)]).toEqual([words, name]);
     expect(spokenName("Venkata Subrahmanyam Narasimha Rao Garu").length).toBeLessThanOrEqual(30);
   });

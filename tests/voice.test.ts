@@ -31,7 +31,7 @@ it("says the name with the token, and copes with odd names", () => {
   expect(spoken("en", "A-08", "Aadel Mubarak")).toBe("Token A 8, Aadel Mubarak, please come to the counter.");
   expect(spoken("en", "A-08", "😀 <b>$&")).toBe("Token A 8, b, please come to the counter.");
   expect(spoken("en", "A-08", "😀")).toBe("Token A 8, please come to the counter.");
-  for (const l of ["hi", "te"] as const) expect(spoken(l, "A-08", "दीपिका")).toContain("A 8, दीपिका");
+  for (const l of ["hi", "te", "ta", "ml"] as const) expect(spoken(l, "A-08", "दीपिका")).toContain("A 8, दीपिका");
 });
 
 it("gives names only to the voice, never to the public screen data", async () => {

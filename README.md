@@ -12,32 +12,32 @@ TokenTap replaces paper tokens at clinics, hospitals, ration shops and college o
 
 | Who | Features |
 | --- | --- |
-| Visitor | Join by QR with a typed or **spoken** nickname, live token and people ahead, wait estimate, alert at three people ahead, **ask by voice**, **walk-back alert**, let others go first, leave the queue, English / Hindi / Telugu |
+| Visitor | Join by QR with a typed or **spoken** nickname, live token and people ahead, wait estimate, alert at three people ahead, **ask by voice**, **walk-back alert**, let others go first, leave the queue, English / Hindi / Telugu / Tamil / Malayalam |
 | Staff | Login, call next, served, skip, recall, priority with a required reason, add walk-ins who have no phone and print their slip, pause with a reason, stop new tokens, activity log |
 | Admin | Everything staff can do, plus staff logins and today's summary (served, skipped, average wait, busiest hour) |
 | Waiting room | Now serving and next tokens, QR code to join, spoken announcements |
 
 ## What is new here
 
-- **Ask your token.** Tap once and ask "How long do I have to wait?" in English, Hindi or Telugu. TokenTap detects the language and speaks the answer in it. The answer is built only from the live queue, so it cannot make anything up. **Read it to me** does the same without speaking. This is for people who find talking easier than reading.
+- **Ask your token.** Tap once and ask "How long do I have to wait?" in English, Hindi, Telugu, Tamil or Malayalam. TokenTap detects the language and speaks the answer in it. The answer is built only from the live queue, so it cannot make anything up. **Read it to me** does the same without speaking. This is for people who find talking easier than reading.
 - **Say my name.** People who cannot type can speak their name to join. It is written in English letters so staff can read it, and spoken back so the visitor can check it.
 - **Walk-back alert.** Say you are 5, 10 or 20 minutes away. The phone tells you when to start back, using the live wait, not just when three people are left.
 - **I need more time.** Running late? Let the next two people go first and keep your token, instead of being skipped.
 - **Honest pauses.** Staff pause for a break, an emergency or a technical problem. Every phone and the waiting room screen show why and for how long, and waits include the pause.
 - **Walk-in slip with a QR code.** Someone without a phone gets a printed token. A relative can scan it and follow the same place in the queue.
-- **Spoken calls with names.** The waiting room screen says each token and name in three languages, using Sarvam AI voices.
+- **Spoken calls with names.** The waiting room screen says each token and name in five languages, using Sarvam AI voices.
 
 ## Design
 
 - **The picture is the data.** The visitor's page shows a clinic with the queue walking towards it. The number of people in front of your figure is your real place, so it can be understood without reading. It draws up to seven people; the number shows the rest.
 - **One arc of tickets.** On the waiting room screen, calling a token turns the arc and that ticket grows into the centre.
 - **Your turn is hard to miss.** The whole phone screen changes colour.
-- Motion follows the device's "reduce motion" setting and nothing loops. The type is Anek, an Indian family that matches across English, Hindi and Telugu. The illustration is drawn in code for this project.
+- Motion follows the device's "reduce motion" setting and nothing loops. The type is Anek, an Indian family that matches across all five scripts. The illustration is drawn in code for this project.
 
 ## Demo steps (about 3 minutes)
 
 1. Open the home page and choose **Try the live demo**. It creates a private sample clinic: A-01 to A-07 served at 3 minutes each, A-08 at the counter, A-09 to A-13 waiting.
-2. Open **Join as a visitor** and enter a nickname. You get **A-14, 6 people ahead, about 18 min**. Try Hindi or Telugu and turn on alerts.
+2. Open **Join as a visitor** and enter a nickname. You get **A-14, 6 people ahead, about 18 min**. Try another language and turn on alerts.
 3. Open **Staff console**. Choose **Priority** on a waiting token and enter "Clinical priority". It moves ahead and the reason is logged.
 4. Under **Add a walk-in**, enter a name. The visitor gets **A-15** without a phone, and a slip to print. Scan its QR code with any phone.
 5. Open **Waiting room screen** and turn on voice. In the console, choose **Served, call A-…** and watch all the screens update. **Served** alone leaves the counter free, for a break.
@@ -58,7 +58,7 @@ npm run dev      # http://localhost:3000
 
 With no `DATABASE_URL`, development uses an in-memory Postgres (PGlite), so there is nothing else to install. Its data is lost when the server stops.
 
-For a real database, put a Postgres connection string in `.env.local` as `DATABASE_URL`, then run `npm run db:setup`. For spoken announcements in all three languages, add a `SARVAM_API_KEY`. See `.env.example` for every variable.
+For a real database, put a Postgres connection string in `.env.local` as `DATABASE_URL`, then run `npm run db:setup`. For spoken announcements in all five languages, add a `SARVAM_API_KEY`. See `.env.example` for every variable.
 
 ```bash
 npm test         # queue rules, against a real Postgres engine
@@ -73,7 +73,7 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 - `sql/schema.sql`: tables and the two functions that change a queue. Each locks the counter's row first, so two staff tapping at once cannot call two people or issue the same number.
 - `lib/queue.ts`: every queue read and write. `lib/estimate.ts`: the wait formula.
 - `lib/voice.ts`: asks Sarvam AI (Bulbul v3) for each announcement once and saves the clip for a day, so repeats are instant and free. The token number and nickname are sent to Sarvam to be spoken.
-- `lib/assistant.ts`: works out what a visitor asked, with word rules in three languages, and writes the answer from the live queue. Sarvam AI (Saaras v3) turns speech into text.
+- `lib/assistant.ts`: works out what a visitor asked, with word rules in five languages, and writes the answer from the live queue. Sarvam AI (Saaras v3) turns speech into text.
 - `app/api/`: the server endpoints. `app/c/[slug]/`: join, staff and waiting room pages. `app/t/[secret]/`: the visitor's token.
 
 **Wait estimate** = people ahead × average service time of the last 10 people served. The person at the counter counts as ahead. Until someone is served, it uses the minutes entered at setup. Time left in a pause is added.
@@ -96,10 +96,10 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 
 - Estimates are not guarantees, and the visitor page says so.
 - On iPhones, alerts with the page closed need the site added to the Home Screen. The on-page alert works everywhere.
-- Without a Sarvam key, or if Sarvam is unreachable, announcements use the voices installed on the device, which may not include Hindi or Telugu.
+- Without a Sarvam key, or if Sarvam is unreachable, announcements use the voices installed on the device, which may not include every language.
 - Speech recognition can spell a name differently. The visitor can correct it before joining.
 - Voice questions need a microphone and a Sarvam key. They understand questions about the wait, who is being served, needing more time and leaving. Anything else gets the token's status.
-- The Hindi and Telugu text has not yet been reviewed by native speakers.
+- The Hindi, Telugu, Tamil and Malayalam text has not yet been reviewed by native speakers.
 - Each counter has one queue. Several counters sharing a queue is future work.
 
 ## What we kept, simplified and improved

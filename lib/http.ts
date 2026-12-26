@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { LANGS, type Lang } from "./i18n";
 
 /** Known errors, raised here or inside the SQL functions, with safe messages. */
 const ERRORS: Record<string, [number, string]> = {
@@ -50,4 +51,4 @@ export async function readRecording(req: Request) {
 
 export const nickname = z.string().trim().min(1).max(30);
 export const passcode = z.string().min(6).max(64);
-export const lang = z.enum(["en", "hi", "te"]);
+export const lang = z.enum(Object.keys(LANGS) as [Lang, ...Lang[]]);

@@ -18,11 +18,11 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
-  font-family: var(--font-latin), var(--font-hindi), var(--font-telugu), system-ui, sans-serif;
+  font-family: var(--font-latin), var(--font-hindi), var(--font-telugu), var(--font-tamil), var(--font-malayalam), system-ui, sans-serif;
   font-size: 1.0625rem;
 }
 h1, h2 { text-wrap: balance; letter-spacing: -0.02em; }
-:lang(hi), :lang(te) { letter-spacing: 0; }
+:is(:lang(hi), :lang(te), :lang(ta), :lang(ml)) { letter-spacing: 0; }
 :focus-visible { outline: 3px solid var(--color-clay); outline-offset: 3px; }
 
 /* The landscape out of focus, used behind work panels. */

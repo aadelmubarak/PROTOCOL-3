@@ -31,8 +31,8 @@ export default function JoinPage() {
   return (
     <div className="meadow flex flex-1 justify-center">
     <div className="relative isolate flex min-h-svh w-full max-w-lg flex-col overflow-hidden bg-[#c3c643]">
-      <Scene ahead={data?.waiting ?? 6} label={t.you} view="600 200 560 800" className="absolute inset-x-0 top-0 -z-10 h-[66svh]" />
-      <header className="flex items-center justify-between gap-2 p-4"><Logo light /><LangPicker lang={lang} onChange={setLang} label={t.language} /></header>
+      <Scene ahead={data?.waiting ?? 6} label={t.you} view="600 120 560 800" className="absolute inset-x-0 top-0 -z-10 h-[66svh]" />
+      <header className="flex flex-wrap items-center justify-between gap-3 p-4"><Logo light /><LangPicker lang={lang} onChange={setLang} label={t.language} /></header>
       <main className="flex flex-1 flex-col justify-between">
         {missing?.status === 404 ? <div className="p-4"><Problem>{t.notFound}</Problem></div> : !data ? <p className="p-5 text-white">{t.loading}</p> : <>
           <div className="px-5 pb-[38svh] text-white">

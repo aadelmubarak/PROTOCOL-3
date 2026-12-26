@@ -87,13 +87,13 @@ export default function TokenPage() {
   return (
     <div className="meadow flex flex-1 justify-center">
     <div className="relative isolate flex min-h-svh w-full max-w-lg flex-col overflow-hidden bg-paper">
-      <Scene ahead={called || finished ? 0 : data.ahead} label={data.label} view="500 330 700 670" className="absolute inset-x-0 top-0 -z-20 h-[max(44svh,min(96vw,27rem))]" />
+      <Scene ahead={called || finished ? 0 : data.ahead} label={data.label} view="500 270 700 670" className="absolute inset-x-0 top-0 -z-20 h-[max(44svh,min(96vw,27rem))]" />
       {/* When the token is called, the colour of its tag fills the whole screen. */}
       <AnimatePresence>
         {called && <motion.div key={data.callCount} className="absolute inset-0 -z-10 bg-lime" initial={{ clipPath: "circle(0% at 50% 45%)" }} animate={{ clipPath: "circle(150% at 50% 45%)" }}
           exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1], delay: 0.35 }} />}
       </AnimatePresence>
-      <header className="flex items-center justify-between gap-2 p-4"><Logo light={!called} />{picker}</header>
+      <header className="flex flex-wrap items-center justify-between gap-3 p-4"><Logo light={!called} />{picker}</header>
       {offline && <p role="status" className="mx-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-lime-soft px-4 py-3 font-semibold">{t.reconnecting}</p>}
       <main className={`flex flex-1 flex-col px-2 pb-2 ${called ? "justify-center" : "pt-[max(28svh,min(58vw,19rem))]"}`}>
         <motion.div layout initial={{ y: -90, clipPath: "inset(100% 0 0 0)" }} animate={{ y: 0, clipPath: "inset(0% 0 0 0)" }} transition={{ ...SPRING, stiffness: 90 }}>

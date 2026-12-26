@@ -18,7 +18,10 @@ beforeEach(async () => {
 
 const joinMany = async (n: number) => {
   const secrets: string[] = [];
-  for (let i = 1; i <= n; i++) secrets.push((await q.join(db, counter, `Visitor ${i}`, "en")).secret);
+  for (let i = 1; i <= n; i++) {
+    secrets.push((await q.join(db, counter, `Visitor ${i}`, "en")).secret);
+    await new Promise((done) => setTimeout(done, 3)); // the embedded database only counts milliseconds
+  }
   return secrets;
 };
 const staff = (action: q.Action, id: string | null = null, reason: string | null = null) =>
