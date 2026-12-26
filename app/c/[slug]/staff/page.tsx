@@ -1,17 +1,18 @@
 "use client";
 import { useParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { QrCode } from "@/components/qr";
 import { Arrow, Button, Card, Field, Problem, Shell } from "@/components/ui";
-import { api, useLive } from "@/lib/client";
+import { api, chime, useLive } from "@/lib/client";
 import type { dailySummary, staffView } from "@/lib/queue";
 
 type View = Awaited<ReturnType<typeof staffView>> & { me: { name: string; role: "admin" | "staff" } };
 type Item = View["waiting"][number];
 const REASONS = ["Clinical priority", "Pregnant", "Elderly", "Disability", "With a small child"];
 const VERBS: Record<string, string> = {
-  call_next: "called", serve: "served", skip: "skipped", recall: "recalled", priority: "priority", leave: "left", later: "let others go first", pause: "paused", resume: "resumed", open: "opened to new tokens", close: "closed to new tokens",
+  call_next: "called", serve: "served", skip: "skipped", recall: "recalled", priority: "priority", leave: "left", later: "let others go first", pause: "paused", resume: "resumed", open: "opened to new tokens", close: "closed to new tokens", day_over: "finished for the day, places kept", day_open: "opened again",
+  help: "asked for help", help_seen: "call for help answered", help_end: "call for help closed",
   "join:qr": "joined by QR", "join:walkin": "added as walk-in",
 };
 
@@ -42,6 +43,7 @@ function Who({ item }: { item: Item }) {
       <p className="text-base text-muted">
         {item.source === "walkin" && "Walk-in, no phone"}{item.source === "walkin" && item.priority && " · "}
         {item.priority && <span className="font-semibold text-ink">Priority: {item.priority}</span>}
+        {item.late && <span className="block font-semibold text-red-800">Waiting much longer than expected</span>}
       </p>
     </div>
   );
@@ -70,6 +72,48 @@ function CounterControls({ data, busy, send }: { data: View; busy: boolean; send
       </div>
     </Card>
   );
+}
+
+/** The closing time drives "Will I be seen today?" on every phone. Finishing the day keeps everyone's place. */
+function DayControls({ data, busy, send }: { data: View; busy: boolean; send: (...steps: object[]) => Promise<boolean> }) {
+  const [time, setTime] = useState("");
+  if (data.dayOver) return (
+    <Card className="space-y-3">
+      <h2 className="text-xl font-bold">Finished for the day</h2>
+      <p className="text-muted">{data.waiting.length} waiting {data.waiting.length === 1 ? "person keeps their" : "people keep their"} place.</p>
+      <Button kind="lime" className="w-full" disabled={busy} onClick={() => send({ action: "day_over", over: false })}>Open again</Button>
+    </Card>);
+  return (
+    <Card className="space-y-3">
+      <h2 className="text-xl font-bold">{data.closes ? `Closing at ${data.closes}` : "Closing time today"}</h2>
+      <p className="text-muted">Phones tell people whether they are likely to be seen before then.</p>
+      <form className="flex items-end gap-2" onSubmit={async (e) => { e.preventDefault(); if (await send({ action: "closing", time })) setTime(""); }}>
+        <div className="min-w-0 grow"><Field label="Time" type="time" required value={time} onChange={(e) => setTime(e.target.value)} /></div>
+        <Button type="submit" className="mb-0.5" disabled={busy || !time}>Set</Button>
+        {data.closes && <Button kind="plain" className="mb-0.5" disabled={busy} onClick={() => send({ action: "closing", time: null })}>Clear</Button>}
+      </form>
+      <Button kind="plain" className="w-full" disabled={busy} onClick={() => { if (window.confirm("Finish for today? New tokens close and everyone waiting keeps their place.")) void send({ action: "day_over", over: true }); }}>Finish the day, keep places</Button>
+    </Card>);
+}
+
+/** Someone waiting has asked for help. It repeats its sound until a staff member answers. */
+function HelpAlarm({ calls, busy, send }: { calls: View["help"]; busy: boolean; send: (...steps: object[]) => Promise<boolean> }) {
+  const unanswered = calls.filter((c) => !c.seenBy).map((c) => c.id).join();
+  useEffect(() => {
+    if (!unanswered) return;
+    chime();
+    const timer = setInterval(chime, 5000);
+    return () => clearInterval(timer);
+  }, [unanswered]);
+  return calls.map((c) => (
+    <section key={c.id} role="alert" className={`space-y-3 rounded-3xl p-5 ${c.seenBy ? "bg-red-50 text-red-900" : "bg-red-800 text-white"}`}>
+      <p className="text-2xl leading-snug font-bold break-words">{c.label} {c.nickname} needs help<span className="block text-lg font-normal">{c.seenBy ? `${c.seenBy} is going to them.` : c.minutes ? `Not answered for ${c.minutes} min` : "Just now"}</span></p>
+      <div className="flex flex-wrap gap-2">
+        {!c.seenBy && <Button kind="lime" disabled={busy} onClick={() => send({ action: "help", tokenId: c.id, done: false })}>I am going to them</Button>}
+        {c.waiting && !c.priority && <Button kind="plain" disabled={busy} onClick={() => send({ action: "priority", tokenId: c.id, reason: "Asked for help while waiting" })}>Move ahead</Button>}
+        {c.seenBy && <Button kind="plain" disabled={busy} onClick={() => send({ action: "help", tokenId: c.id, done: true })}>They are looked after</Button>}
+      </div>
+    </section>));
 }
 
 interface Slip { label: string; secret: string; nickname: string; }
@@ -168,6 +212,7 @@ export default function StaffPage() {
       <h1 className="text-3xl font-semibold sm:text-4xl">{data.name} {data.service && <span className="font-normal text-muted">· {data.service}</span>}</h1>
       {offline && <p role="status" className="rounded-xl bg-lime-soft px-4 py-3 font-semibold">Reconnecting… the queue is safe.</p>}
       <Problem>{problem}</Problem>
+      <HelpAlarm calls={data.help} busy={busy} send={send} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="min-w-0 space-y-4">
           <section className="overflow-hidden rounded-3xl bg-ink p-5 text-paper">
@@ -235,11 +280,13 @@ export default function StaffPage() {
           </Card>
           {slip && <TokenSlip slip={slip} counter={[data.name, data.service].filter(Boolean).join(" · ")} onDone={() => setSlip(null)} />}
           <CounterControls data={data} busy={busy} send={send} />
+          <DayControls data={data} busy={busy} send={send} />
           <Card className="space-y-3 text-center">
             <h2 className="text-xl font-bold">Scan to join</h2>
             <QrCode path={`/c/${slug}`} className="mx-auto w-48 overflow-hidden rounded-2xl" />
             <a className="block py-1 font-semibold underline decoration-clay decoration-2 underline-offset-4" target="_blank" href={`/c/${slug}`}>Open the join page</a>
             <a className="block py-1 font-semibold underline decoration-clay decoration-2 underline-offset-4" target="_blank" href={`/c/${slug}/display`}>Open the waiting room screen</a>
+            <a className="block py-1 font-semibold underline decoration-clay decoration-2 underline-offset-4" target="_blank" href={`/c/${slug}/record`}>Open the public queue record</a>
           </Card>
           {data.me.role === "admin" && <AdminTools slug={slug} />}
           <Card>

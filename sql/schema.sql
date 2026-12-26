@@ -16,6 +16,8 @@ create table if not exists counters (
 alter table counters add column if not exists joining_open boolean not null default true;
 alter table counters add column if not exists paused_until timestamptz;
 alter table counters add column if not exists pause_reason text;
+alter table counters add column if not exists closes_at timestamptz;               -- today's closing time
+alter table counters add column if not exists day_over boolean not null default false; -- finished for the day, places kept
 alter table counters add column if not exists name_asks int not null default 0;    -- spoken names in this 10 minutes
 alter table counters add column if not exists name_asks_from timestamptz not null default now();
 
@@ -54,6 +56,11 @@ create table if not exists tokens (
 alter table tokens add column if not exists travel_minutes int not null default 0; -- how far away the visitor is
 alter table tokens add column if not exists go_alerted_at timestamptz;
 alter table tokens add column if not exists asks int not null default 0;           -- voice questions used
+alter table tokens add column if not exists quoted_minutes int;                     -- the wait first shown, and its range,
+alter table tokens add column if not exists quoted_low int;                         -- kept to check how right it was
+alter table tokens add column if not exists quoted_high int;
+alter table tokens add column if not exists help_at timestamptz;                    -- asked staff for help
+alter table tokens add column if not exists help_seen_by text;                      -- the staff member who answered
 create index if not exists tokens_queue_idx on tokens (counter_id, status, rank, ranked_at, number);
 -- Only one token can be at the counter at a time.
 create unique index if not exists tokens_one_called_idx on tokens (counter_id) where status = 'called';
@@ -67,6 +74,23 @@ create table if not exists audit_log (
   reason text,
   created_at timestamptz not null default clock_timestamp()
 );
+
+-- The public queue record. Each entry's code is made from its own details and the code before it, so
+-- changing an old entry breaks every later one. Calls for help are private and stay out of it.
+-- Every insert happens while the counter's row is locked, so entries cannot fork.
+alter table audit_log add column if not exists hash text;
+create index if not exists audit_log_counter_idx on audit_log (counter_id, id);
+create or replace function chain_audit() returns trigger language plpgsql as $$
+declare prev text; n int;
+begin
+  if new.action like 'help%' then return new; end if;
+  select hash into prev from audit_log where counter_id = new.counter_id and hash is not null order by id desc limit 1;
+  select number into n from tokens where id = new.token_id;
+  new.hash := encode(sha256(convert_to(concat_ws('|', coalesce(prev, 'start'), coalesce(n, 0), new.action,
+    floor(extract(epoch from new.created_at) * 1000)::bigint), 'UTF8')), 'hex');
+  return new;
+end $$;
+create or replace trigger audit_log_chain before insert on audit_log for each row execute function chain_audit();
 
 -- Spoken announcements, each generated once. They contain a name, so the app deletes them after a day.
 create table if not exists voice_clips (
@@ -144,7 +168,8 @@ begin
       order by rank desc, ranked_at desc, number desc limit 1;
       if behind.id is null then raise exception 'NOBODY_BEHIND'; end if;
       update tokens set rank = behind.rank, ranked_at = behind.ranked_at + interval '1 microsecond',
-        priority_reason = case when behind.rank = 2 then null else priority_reason end, alerted_at = null, go_alerted_at = null where id = t.id;
+        priority_reason = case when behind.rank = 2 then null else priority_reason end, alerted_at = null, go_alerted_at = null,
+        quoted_minutes = null where id = t.id;                               -- their own choice, so not a wrong estimate
     elsif p_action = 'leave' and t.status in ('waiting', 'skipped') then
       update tokens set status = 'left', push = null where id = t.id;
     else
@@ -153,7 +178,7 @@ begin
   end if;
 
   if p_action = 'call_next' then                                             -- calling someone ends a pause
-    update counters set paused_until = null where id = p_counter and paused_until is not null;
+    update counters set paused_until = null, day_over = false where id = p_counter and (paused_until is not null or day_over);
   end if;
   insert into audit_log (counter_id, token_id, actor, action, reason)
     values (p_counter, t.id, p_actor, p_action, nullif(trim(coalesce(p_reason, '')), ''));

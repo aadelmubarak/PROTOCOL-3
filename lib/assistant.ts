@@ -22,6 +22,7 @@ export function answer(lang: Lang, view: View, intent: Intent): string {
   const t = dict[lang];
   if (view.status === "called") return t.yourTurn;
   if (view.status !== "waiting") return t[view.status];
+  if (view.dayOver) return `${t.askToken.replace("{t}", spokenToken(view.label))} ${t.dayOver}`;
   if (intent === "later") return view.canWait ? t.askLater : t.askNobodyBehind;
   if (intent === "leave") return t.askLeave;
   const serving = view.serving ? t.askNow.replace("{t}", spokenToken(view.serving)) : "";

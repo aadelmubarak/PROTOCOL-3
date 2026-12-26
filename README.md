@@ -19,6 +19,12 @@ TokenTap replaces paper tokens at clinics, hospitals, ration shops and college o
 
 ## What is new here
 
+- **I need help now.** Someone who feels worse taps one button. The staff screen turns red and sounds until a person answers, and the visitor sees who is coming. If nobody answers in 45 seconds, the page says so. It always shows 112, gives no medical advice and never changes the order by itself.
+- **Will I be seen today?** Staff set a closing time. People see whether they are likely to be seen **before they join**, not after hours of waiting. If the day ends first, everyone keeps their place for when the counter opens again.
+- **Honest waits.** The page shows a range such as "18 to 22 min" and how often past ranges here were right. The range is worked out from real waits at that counter.
+- **A queue record your phone can check.** Anyone can read every call, skip and priority by token number. Each entry is sealed with a code made from the one before it, and each phone keeps the code from when its visitor joined. If an entry is changed or removed later, that phone says the record does not match.
+- **My questions.** Choose or write what to ask while waiting. It appears when you are called, and never leaves the phone.
+- **Forgotten people.** Staff see a flag on anyone waiting much longer than they were told.
 - **Ask your token.** Tap once and ask "How long do I have to wait?" in English, Hindi, Telugu, Tamil or Malayalam. TokenTap answers in the language chosen on the page. If none was chosen, it detects the language that was spoken. The answer is built only from the live queue, so it cannot make anything up. **Read it to me** does the same without speaking. This is for people who find talking easier than reading.
 - **Say my name.** People who cannot type can speak their name to join. It is written in English letters so staff can read it, and spoken back so the visitor can check it.
 - **Walk-back alert.** Say you are 5, 10 or 20 minutes away. The phone tells you when to start back, using the live wait, not just when three people are left.
@@ -92,7 +98,13 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, Motion, Postgres, Web Push.
 - Passcodes are hashed with scrypt, logins lock for 5 minutes after 5 wrong tries, and the server checks the role and the counter on every staff request.
 - Only staff decide priority, and the reason is always required and logged.
 
+- Calls for help and written priority reasons are never in the public record. It says that priority was given, not why.
+
 ## Limits
+
+- "I need help now" works only while a staff console is open. It does not replace emergency services.
+- The queue record shows whether entries were changed after a phone joined. It cannot show whether staff pressed the right button or had a fair reason.
+- The range uses a fixed guess until 8 waits are known. The sample clinic's past waits are made up.
 
 - Estimates are not guarantees, and the visitor page says so.
 - On iPhones, alerts with the page closed need the site added to the Home Screen. The on-page alert works everywhere.

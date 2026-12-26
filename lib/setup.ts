@@ -39,7 +39,8 @@ export async function createDemo(db: Db) {
   }
   await db.query(
     `update tokens set status = 'served', call_count = 1, created_at = now() - make_interval(mins => 40 - number * 2),
-       called_at = now() - make_interval(mins => (8 - number) * 3), served_at = now() - make_interval(mins => (7 - number) * 3)
+       called_at = now() - make_interval(mins => (8 - number) * 3),
+       quoted_minutes = 13 + number, quoted_low = 10 + number, quoted_high = 17 + number, served_at = now() - make_interval(mins => (7 - number) * 3)
      where counter_id = $1 and number <= 7`, [counter.id]);
   await db.query("update tokens set status = 'called', call_count = 1, called_at = now() where counter_id = $1 and number = 8", [counter.id]);
   return { slug, name: "Admin", passcode };

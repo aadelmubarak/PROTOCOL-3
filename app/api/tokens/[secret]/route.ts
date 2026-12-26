@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { handle, lang } from "@/lib/http";
 import { sendPushes } from "@/lib/push";
-import { duePushes, savePush, setTravel, visitorLater, visitorLeave, visitorView } from "@/lib/queue";
+import { askHelp, duePushes, savePush, setTravel, visitorLater, visitorLeave, visitorView } from "@/lib/queue";
 
 type Context = { params: Promise<{ secret: string }> };
 
@@ -14,6 +14,7 @@ const endpoint = z.url({ protocol: /^https$/ }).max(1000).refine((u) => PUSH_HOS
 const body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("leave") }),
   z.object({ action: z.literal("later") }),
+  z.object({ action: z.literal("help"), needed: z.boolean() }),
   z.object({ action: z.literal("travel"), minutes: z.number().int().min(0).max(60) }),
   z.object({
     action: z.literal("subscribe"), lang,
@@ -32,6 +33,7 @@ export const POST = (req: Request, ctx: Context) => handle(async () => {
   const input = body.parse(await req.json());
   const database = await db();
   if (input.action === "leave") await visitorLeave(database, secret);
+  else if (input.action === "help") await askHelp(database, secret, input.needed);
   else if (input.action === "travel") await setTravel(database, secret, input.minutes);
   else if (input.action === "later") {
     const counter = await visitorLater(database, secret);

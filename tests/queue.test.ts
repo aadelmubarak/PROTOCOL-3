@@ -1,7 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { answer } from "@/lib/assistant";
 import { memoryDb, type Db } from "@/lib/db";
-import { averageMinutes, tokenLabel, waitMinutes } from "@/lib/estimate";
+import { averageMinutes, beforeClosing, rangeScore, tokenLabel, waitMinutes, waitRange } from "@/lib/estimate";
 import * as q from "@/lib/queue";
+import { unchanged } from "@/lib/record";
 
 let db: Db;
 let counter: q.Counter;
@@ -170,5 +172,95 @@ describe("extra features", () => {
     expect(await q.visitorView(db, slip.secret)).toMatchObject({ label: "A-01", nickname: "Ravi" });
     await q.setJoining(db, counter.id, true, "Asha");
     expect((await q.join(db, counter, "Now", "en")).label).toBe("A-02");
+  });
+});
+
+describe("honest waits", () => {
+  const past = (ratio: number) => ({ quoted: 10, low: 8, high: 14, actual: 10 * ratio });
+  it("gives a range that learns from past waits", () => {
+    expect(waitRange(20, [])).toEqual({ low: 15, high: 28 });
+    expect(waitRange(20, Array.from({ length: 10 }, () => past(1.5)))).toEqual({ low: 20, high: 30 });
+    expect(waitRange(0, [])).toEqual({ low: 0, high: 0 });
+  });
+  it("reports how often it was right, once there is enough to say", () => {
+    expect(rangeScore([past(1)])).toBeNull();
+    expect(rangeScore([past(1), past(1), past(1), past(1), past(3)])).toEqual({ right: 4, of: 5 });
+  });
+  it("is only sure about closing time when the whole range agrees", () => {
+    expect([beforeClosing(10, 20, 30), beforeClosing(10, 20, 15), beforeClosing(10, 20, 5)]).toEqual(["likely", "unsure", "unlikely"]);
+  });
+  it("tells a visitor and a new arrival when today looks unlikely", async () => {
+    const [, , c] = await joinMany(3);
+    expect((await q.visitorView(db, c))!.today).toBeNull();
+    await db.query("update counters set closes_at = now() + interval '1 minute'");
+    counter = (await q.getCounter(db, "clinic"))!;
+    expect((await q.visitorView(db, c))!.today).toBe("unlikely");
+    expect((await q.joinView(db, counter)).today).toBe("unlikely");
+  });
+  it("keeps places when the day ends and refuses new tokens until it opens", async () => {
+    const [, b] = await joinMany(2);
+    await q.setDayOver(db, counter.id, true, "Asha");
+    expect(await q.visitorView(db, b)).toMatchObject({ dayOver: true, ahead: 1, status: "waiting", today: null });
+    expect(answer("en", (await q.visitorView(db, b))!, "status")).toBe("Your token is A 2. Finished for today. Your place is kept for when the counter opens again.");
+    await expect(q.join(db, counter, "Late", "en")).rejects.toThrow("JOIN_CLOSED");
+    await q.setDayOver(db, counter.id, false, "Asha");
+    expect(await q.visitorView(db, b)).toMatchObject({ dayOver: false, ahead: 1 });
+    await q.join(db, counter, "Morning", "en");
+  });
+});
+
+describe("call for help", () => {
+  it("reaches staff, shows who answered, and never changes the order", async () => {
+    const [, b] = await joinMany(2);
+    await q.askHelp(db, b, true);
+    let view = await q.staffView(db, counter);
+    expect(view.help).toMatchObject([{ label: "A-02", seenBy: null }]);
+    expect(view.waiting.map((t) => t.label)).toEqual(["A-01", "A-02"]);
+    await q.answerHelp(db, counter.id, view.help[0].id, false, "Asha");
+    expect((await q.visitorView(db, b))!.help).toMatchObject({ seenBy: "Asha" });
+    await q.askHelp(db, b, true); // pressing again must not lose the answer
+    expect((await q.visitorView(db, b))!.help).toMatchObject({ seenBy: "Asha" });
+    await q.answerHelp(db, counter.id, view.help[0].id, true, "Asha");
+    view = await q.staffView(db, counter);
+    expect(view.help).toEqual([]);
+    expect((await q.visitorView(db, b))!.help).toBeNull();
+    await expect(q.askHelp(db, "wrong", true)).rejects.toThrow("INVALID_ACTION");
+  });
+  it("cannot be answered from another counter", async () => {
+    const [a] = await joinMany(1);
+    await q.askHelp(db, a, true);
+    const { id } = (await q.staffView(db, counter)).help[0];
+    await db.query("insert into counters (slug, name) values ('other', 'Other')");
+    await expect(q.answerHelp(db, (await q.getCounter(db, "other"))!.id, id, true, "X")).rejects.toThrow("INVALID_ACTION");
+  });
+});
+
+describe("queue record", () => {
+  it("saves the newest entry even past the tenth", async () => {
+    const [a] = await joinMany(25);
+    const saved = (await q.visitorView(db, a))!.record as { id: string; hash: string };
+    const { entries } = await q.publicRecord(db, counter, saved.id);
+    expect(entries).toHaveLength(1);
+    expect(await unchanged(entries, saved)).toBe(true);
+  });
+  it("passes the phone's check, hides names, reasons and calls for help, and catches changes", async () => {
+    const [a, b] = await joinMany(3);
+    const saved = (await q.visitorView(db, a))!.record as { id: string; hash: string };
+    const { waiting } = await q.staffView(db, counter);
+    await q.askHelp(db, b, true);
+    await staff("priority", waiting[2].id, "Pregnant");
+    await q.pause(db, counter.id, 5, "break", "Asha");
+    await q.setJoining(db, counter.id, false, "Asha");
+    await staff("call_next");
+    const read = async () => (await q.publicRecord(db, counter, saved.id)).entries;
+    const entries = await read();
+    expect(entries.map((e) => e.action)).toEqual(["join:qr", "priority", "pause", "close", "call_next"]);
+    expect(JSON.stringify(entries)).not.toMatch(/Pregnant|Asha|Visitor/);
+    expect(await unchanged(entries, saved)).toBe(true);
+    expect((await q.visitorView(db, a))!.record.priorities).toBe(1);
+
+    expect(await unchanged(entries.filter((e) => e.action !== "priority"), saved)).toBe(false);
+    await db.query("update audit_log set action = 'recall' where action = 'priority'");
+    expect(await unchanged(await read(), saved)).toBe(false);
   });
 });

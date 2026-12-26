@@ -4,15 +4,15 @@ import { useState, type FormEvent } from "react";
 import { Reveal, Rise, Rolling } from "@/components/motion";
 import { SayName } from "@/components/say-name";
 import { Scene } from "@/components/scene";
-import { Arrow, Button, Field, LangPicker, Logo, PauseNote, Problem } from "@/components/ui";
+import { Arrow, Button, Field, LangPicker, Logo, PauseNote, Problem, TodayNote } from "@/components/ui";
 import { api, problemText, useLang, useLive, useStored } from "@/lib/client";
-import type { publicView } from "@/lib/queue";
+import type { joinView } from "@/lib/queue";
 
 export default function JoinPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const { lang, setLang, t } = useLang();
-  const { data, error: missing } = useLive<Awaited<ReturnType<typeof publicView>>>(`/api/counters/${slug}/public`, 5000);
+  const { data, error: missing } = useLive<Awaited<ReturnType<typeof joinView>>>(`/api/counters/${slug}/public`, 5000);
   const [saved, setSaved] = useStored(`tokentap:token:${slug}`);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,6 +45,8 @@ export default function JoinPage() {
               <div className="text-right"><dt className="text-muted">{t.waitingNow}</dt><dd className="text-4xl leading-none font-bold"><Rolling value={data.waiting} /></dd></div>
             </dl>
             {data.pause && <PauseNote pause={data.pause} t={t} />}
+            {data.open && !saved && data.high > 0 && <p className="text-lg font-semibold">{t.range.replace("{a}", String(data.low)).replace("{b}", String(data.high))}</p>}
+            {data.open && !saved && <TodayNote today={data.today} closes={data.closes} t={t} />}
             {saved && !busy ? (
               <div className="space-y-3">
                 <p className="text-xl font-semibold">{t.haveToken}</p>

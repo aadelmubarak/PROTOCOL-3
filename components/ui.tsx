@@ -74,6 +74,13 @@ export function PauseNote({ pause, t }: { pause: { minutes: number; reason: "bre
   return <p role="status" className="rounded-2xl bg-clay px-4 py-3 leading-snug text-ink"><b className="block text-lg">{t.paused.replace("{n}", String(pause.minutes))}</b>{t[pause.reason]}</p>;
 }
 
+/** Whether the visitor is likely to be seen before the counter closes. */
+export function TodayNote({ today, closes, t }: { today: "likely" | "unsure" | "unlikely" | null; closes: string | null; t: Dict }) {
+  if (!today || !closes) return null;
+  const text = { likely: t.todayLikely, unsure: t.todayUnsure, unlikely: t.todayUnlikely }[today];
+  return <p role="status" className={`rounded-2xl px-4 py-3 leading-snug font-semibold ${today === "likely" ? "bg-lime-soft" : "bg-clay text-ink"}`}>{text.replace("{t}", closes)}</p>;
+}
+
 /** A paper panel over the out-of-focus landscape. */
 export function Shell({ children, right, wide }: { children: ReactNode; right?: ReactNode; wide?: boolean }) {
   return (

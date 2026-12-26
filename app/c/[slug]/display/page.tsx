@@ -52,7 +52,7 @@ export default function DisplayPage() {
           </ol>
         </div>
         <div className="flex items-center gap-4 rounded-3xl bg-paper p-3 pr-6 text-ink">
-          {data?.open === false ? <div className="max-w-[calc(var(--s)*40)] py-2 pl-3 text-[max(1rem,calc(var(--s)*1.6))] leading-snug font-semibold">{t.closed}</div> : <>
+          {data?.open === false ? <div className="max-w-[calc(var(--s)*40)] py-2 pl-3 text-[max(1rem,calc(var(--s)*1.6))] leading-snug font-semibold">{data.dayOver ? t.a_day_over : t.closed}</div> : <>
           <QrCode path={`/c/${slug}`} className="w-[max(6rem,calc(var(--s)*10))] shrink-0 overflow-hidden rounded-2xl" />
           <div className="max-w-[calc(var(--s)*28)] text-[max(1rem,calc(var(--s)*1.55))] leading-snug"><p className="font-semibold">{t.scanToJoin}</p><p className="mt-1 text-muted">{t.noPhone}</p></div></>}
         </div>
